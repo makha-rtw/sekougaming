@@ -282,7 +282,7 @@ export const App: React.FC = () => {
     }
     socket.emit('close_room', () => {
       triggerJawooTransition(
-        'Casa Sekouno',
+        'SEKOUNO',
         () => {
           clearSession();
           setGameState(null);
@@ -318,7 +318,7 @@ export const App: React.FC = () => {
   const handleLeaveRoom = () => {
     socket.emit('leave_room', () => {
       triggerJawooTransition(
-        'Casa Sekouno',
+        'SEKOUNO',
         () => {
           clearSession();
           setGameState(null);

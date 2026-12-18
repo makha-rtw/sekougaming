@@ -2,19 +2,21 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
-  ArrowRight,
   SpeakerHigh,
   SpeakerSlash,
+  Lightning,
   Prohibit,
-  Stack,
   EyeSlash,
-  Ticket,
   UsersThree,
+  MagnifyingGlass,
+  Play,
   WarningCircle,
-  Cards,
+  WifiHigh,
+  WifiSlash,
 } from '@phosphor-icons/react';
 import { Card } from '../../../shared/types.js';
 import { CardView } from '../components/CardView.js';
+import { SekounoLogo } from '../components/SekounoLogo.js';
 import { sounds } from '../utils/sound.js';
 import { useScreenEnterChoreography } from '../animations/jawooEngine.js';
 
@@ -29,31 +31,22 @@ interface HomeScreenProps {
   error?: string | null;
 }
 
-const SHOWCASE_CARDS: { card: Card; rot: number; note: string }[] = [
+const HERO_CARDS: { card: Card; className: string }[] = [
   {
-    card: { id: 'sc_1', color: 'red', value: '7' },
-    rot: -13,
-    note: 'Couleur Rouge Cinabre ou chiffre identique.',
+    card: { id: 'hc_1', color: 'blue', value: '5' },
+    className: '-rotate-[24deg] -translate-x-[7.8rem] sm:-translate-x-[10.8rem] translate-y-4 z-[1]',
   },
   {
-    card: { id: 'sc_2', color: 'blue', value: 'reverse' },
-    rot: -6,
-    note: 'Inversion : bascule instantanément le sens autour du salon.',
+    card: { id: 'hc_2', color: 'red', value: '0' },
+    className: '-rotate-[9deg] -translate-x-[3.9rem] sm:-translate-x-[5.5rem] -translate-y-4 z-[2]',
   },
   {
-    card: { id: 'sc_3', color: 'yellow', value: 'draw2' },
-    rot: 0,
-    note: '+2 : cumulable avec un autre +2 ou un +4.',
+    card: { id: 'hc_3', color: 'yellow', value: 'skip' },
+    className: 'rotate-[10deg] translate-x-[3.9rem] sm:translate-x-[5.5rem] -translate-y-4 z-[2]',
   },
   {
-    card: { id: 'sc_4', color: 'green', value: 'skip' },
-    rot: 6,
-    note: 'Passe-tour : neutralise le siège suivant.',
-  },
-  {
-    card: { id: 'sc_5', color: 'black', value: 'wild4' },
-    rot: 13,
-    note: '+4 Obsidienne : impose la couleur, interdit en dernière carte.',
+    card: { id: 'hc_4', color: 'green', value: 'draw2' },
+    className: 'rotate-[22deg] translate-x-[7.8rem] sm:translate-x-[10.8rem] translate-y-5 z-[1]',
   },
 ];
 
@@ -74,8 +67,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [isInviteMode, setIsInviteMode] = useState(Boolean(invitedRoomCode));
   const [localError, setLocalError] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(sounds.isSoundMuted());
-  const [selectedCardIdx, setSelectedCardIdx] = useState<number>(2);
   const screenRef = useRef<HTMLDivElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const codeInputRef = useRef<HTMLInputElement>(null);
 
   useScreenEnterChoreography(screenRef, [mode]);
 
@@ -101,11 +95,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     if (!name || name.length < 2) {
       sounds.penalty();
       setLocalError('Votre pseudonyme doit comporter au moins 2 caractères.');
+      nameInputRef.current?.focus();
       return;
     }
     if (name.length > 20) {
       sounds.penalty();
       setLocalError('Votre pseudonyme ne peut pas dépasser 20 caractères.');
+      nameInputRef.current?.focus();
       return;
     }
 
@@ -116,7 +112,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       const code = roomCode.trim().toUpperCase();
       if (!code || code.length !== 4) {
         sounds.penalty();
-        setLocalError('Saisissez un code de table valide à 4 caractères.');
+        setLocalError('Saisissez un code de salon valide à 4 caractères.');
+        codeInputRef.current?.focus();
         return;
       }
       sounds.playCard();
@@ -127,38 +124,43 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div
       ref={screenRef}
-      className="sekouno-salon-world min-h-[100dvh] w-full flex flex-col justify-between px-3 sm:px-6 py-3 pt-safe pb-safe select-none relative overflow-x-hidden"
+      className="sekouno-salon-world min-h-[100dvh] w-full flex flex-col justify-between px-4 sm:px-6 py-3 pt-safe pb-safe select-none relative overflow-x-clip"
     >
-      {/* Top Architectural Salon Header */}
-      <header data-jawoo-header="" className="relative z-10 w-full max-w-6xl mx-auto">
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#F6F0E2]/15">
-          {onBackToHub ? (
-            <button
-              type="button"
-              onClick={() => {
-                sounds.buttonClick();
-                onBackToHub();
-              }}
-              className="jawoo-rise-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-[6px] bg-[#141924] hover:text-white border border-[#F6F0E2]/20 font-sekouno-mono text-xs font-bold uppercase tracking-wider text-[#D4A548] transition-[background-color,border-color] cursor-pointer"
-            >
-              <ArrowLeft weight="bold" className="w-3.5 h-3.5" />
-              <span>Portail</span>
-            </button>
-          ) : (
-            <div />
-          )}
+      {/* Top Bar (Minimal, Real Controls Only) */}
+      <header data-jawoo-header="" className="relative z-20 w-full max-w-xl mx-auto flex items-center justify-between gap-2 py-1">
+        {onBackToHub ? (
+          <button
+            type="button"
+            onClick={() => {
+              sounds.buttonClick();
+              onBackToHub();
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF6EE] hover:bg-[#EAE3D5] border-[1.5px] border-[#141414] text-xs font-extrabold uppercase tracking-wider text-[#141414] transition-colors cursor-pointer"
+          >
+            <ArrowLeft weight="bold" className="w-3.5 h-3.5" />
+            <span>Portail</span>
+          </button>
+        ) : (
+          <div />
+        )}
 
-          {/* 4-Suit Signature Bar */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-1" aria-hidden="true">
-              <span className="w-2.5 h-2.5 rounded-[2px] bg-[#D92D20]" />
-              <span className="w-2.5 h-2.5 rounded-[2px] bg-[#155EEF]" />
-              <span className="w-2.5 h-2.5 rounded-[2px] bg-[#099250]" />
-              <span className="w-2.5 h-2.5 rounded-[2px] bg-[#DC9B06]" />
-            </div>
-            <span className="font-sekouno-mono text-[11px] font-bold uppercase tracking-widest text-[#D9D0BE] hidden sm:inline">
-              CASA SEKOUNO • SALON OFFICIEL
-            </span>
+        <div className="flex items-center gap-2">
+          <div
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border-[1.5px] border-[#141414] font-sekouno-mono text-[10px] font-bold uppercase tracking-wider ${
+              isConnected ? 'bg-[#FAF6EE] text-[#141414]' : 'bg-[#D92B1E] text-[#FAF6EE]'
+            }`}
+          >
+            {isConnected ? (
+              <>
+                <WifiHigh weight="bold" className="w-3.5 h-3.5 text-[#169E42]" />
+                <span>En ligne</span>
+              </>
+            ) : (
+              <>
+                <WifiSlash weight="bold" className="w-3.5 h-3.5" />
+                <span>Hors ligne</span>
+              </>
+            )}
           </div>
 
           <button
@@ -166,336 +168,279 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => setIsMuted(sounds.toggleMute())}
             aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
             title={isMuted ? 'Activer le son' : 'Couper le son'}
-            className="p-2 rounded-[6px] bg-[#141924] hover:bg-[#1B2230] border border-[#F6F0E2]/20 text-[#D9D0BE] transition-[background-color] cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#FAF6EE] hover:bg-[#EAE3D5] border-[1.5px] border-[#141414] flex items-center justify-center text-[#141414] transition-colors cursor-pointer"
           >
             {isMuted ? (
-              <SpeakerSlash weight="bold" className="w-4 h-4 text-[#D92D20]" />
+              <SpeakerSlash weight="bold" className="w-4 h-4 text-[#D92B1E]" />
             ) : (
-              <SpeakerHigh weight="bold" className="w-4 h-4 text-[#D4A548]" />
+              <SpeakerHigh weight="bold" className="w-4 h-4 text-[#141414]" />
             )}
           </button>
         </div>
       </header>
 
-      {/* Main Architectural Split: Left Card Gallery + Right Perforated Club Ticket */}
-      <div className="relative z-10 w-full max-w-6xl mx-auto my-auto py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-        {/* Left Column: Architectural Masthead, Interactive Suit Fan & Official Ledger */}
-        <motion.section
+      {/* Main Centered Editorial Column (Maquette 01 Rhythm) */}
+      <main className="relative z-10 w-full max-w-xl mx-auto my-auto py-4 flex flex-col items-center">
+        {/* Hero Card Fan + Monumental SEKOUNO. Sticker Logo */}
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="relative w-full flex flex-col items-center justify-center pt-4 pb-2"
+        >
+          <div className="relative w-full h-[10.5rem] sm:h-[13.5rem] flex items-center justify-center">
+            {HERO_CARDS.map((item) => (
+              <div
+                key={item.card.id}
+                data-jawoo-pop=""
+                className={`absolute transition-transform duration-300 pointer-events-none ${item.className}`}
+              >
+                <CardView card={item.card} size="md" className="sm:scale-[1.12]" />
+              </div>
+            ))}
+
+            <h1
+              data-jawoo-title=""
+              className="relative z-10 text-center translate-y-2"
+            >
+              <SekounoLogo
+                variant="light"
+                size="hero"
+                className="text-[clamp(3.3rem,13vw,5.6rem)]"
+              />
+            </h1>
+          </div>
+
+          {/* Subtitle Bar */}
+          <div className="mt-2 flex flex-col items-center gap-1.5">
+            <span className="w-9 h-[3px] rounded-full bg-[#0D64D8]" aria-hidden="true" />
+            <p className="font-sekouno-display text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.22em] text-[#141414]/80 text-center">
+              — Le classique, encore plus vivant —
+            </p>
+          </div>
+        </motion.div>
+
+        {/* Action Form (Real Multiplayer Create / Join Controls) */}
+        <motion.form
+          data-jawoo-card=""
           initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="lg:col-span-6 flex flex-col items-start text-left"
+          transition={{ duration: 0.4, delay: 0.05 }}
+          onSubmit={handleSubmit}
+          className="w-full max-w-md mt-4 space-y-3"
         >
-          <div
-            data-jawoo-pop=""
-            className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-[#141924] border border-[#D4A548]/45 font-sekouno-mono text-[10px] font-bold uppercase tracking-widest text-[#D4A548] mb-3"
-          >
-            <span>TABLE 01</span>
-            <span className="text-[#F6F0E2]/30">•</span>
-            <span>02 À 15 JOUEURS EN DIRECT</span>
-          </div>
-
-          <h1
-            data-jawoo-title=""
-            className="font-sekouno-display font-black uppercase tracking-tight leading-[0.92] text-[clamp(2.8rem,7vw,4.6rem)] text-[#F6F0E2]"
-          >
-            SEKOUNO
-          </h1>
-
-          {/* 4-Color Architectural Divider Strip */}
-          <div
-            data-jawoo-line=""
-            className="w-full max-w-md grid grid-cols-4 h-1.5 rounded-[2px] overflow-hidden my-3.5"
-          >
-            <div className="bg-[#D92D20]" />
-            <div className="bg-[#155EEF]" />
-            <div className="bg-[#099250]" />
-            <div className="bg-[#DC9B06]" />
-          </div>
-
-          <p
-            data-jawoo-reveal=""
-            className="text-sm sm:text-base text-[#D9D0BE] max-w-[44ch] leading-relaxed"
-          >
-            Prenez place autour du salon graphique à quatre couleurs. Surenchère croissante, arbitrage de table et confidentialité intégrale de la pioche.
-          </p>
-
-          {/* Interactive 5-Card Specimen Fan */}
-          <div
-            data-jawoo-card=""
-            className="mt-5 w-full p-4 rounded-[10px] bg-[#141924]/90 border border-[#F6F0E2]/12"
-          >
-            <div className="flex items-center justify-center sm:justify-start -space-x-2.5 sm:-space-x-3 pt-2 pb-3">
-              {SHOWCASE_CARDS.map((item, idx) => {
-                const active = selectedCardIdx === idx;
-                return (
-                  <div
-                    key={item.card.id}
-                    data-jawoo-pop=""
-                    style={{
-                      transform: `rotate(${active ? 0 : item.rot}deg) translateY(${active ? -8 : 0}px)`,
-                      zIndex: active ? 25 : idx,
-                    }}
-                    className="transition-transform duration-200"
-                  >
-                    <CardView
-                      card={item.card}
-                      size="sm"
-                      onClick={() => {
-                        setSelectedCardIdx(idx);
-                        sounds.playCard(item.card);
-                      }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="pt-2.5 border-t border-[#F6F0E2]/10 flex items-center justify-between gap-2 font-sekouno-mono text-[11px] text-[#D9D0BE]">
-              <span>{SHOWCASE_CARDS[selectedCardIdx].note}</span>
-              <span className="text-[#D4A548] shrink-0 uppercase">Cliquer une carte</span>
-            </div>
-          </div>
-
-          {/* Architectural Ledger of Official House Rules (No SaaS Rounded Cards) */}
-          <dl
-            data-jawoo-card=""
-            className="mt-5 w-full divide-y divide-[#F6F0E2]/12 border-y border-[#F6F0E2]/12"
-          >
-            <div className="py-2.5 flex items-start gap-3">
-              <dt className="font-sekouno-mono text-[11px] font-bold text-[#D92D20] uppercase shrink-0 w-20 flex items-center gap-1 pt-0.5">
-                <Prohibit weight="bold" className="w-3.5 h-3.5" />
-                <span>Règle A</span>
-              </dt>
-              <dd className="text-xs text-[#D9D0BE] leading-snug">
-                <strong className="text-[#F6F0E2]">Sortie sur couleur pure :</strong> interdit de remporter la manche en posant un Joker ou un +4 comme dernière carte.
-              </dd>
-            </div>
-
-            <div className="py-2.5 flex items-start gap-3">
-              <dt className="font-sekouno-mono text-[11px] font-bold text-[#D4A548] uppercase shrink-0 w-20 flex items-center gap-1 pt-0.5">
-                <Stack weight="bold" className="w-3.5 h-3.5" />
-                <span>Règle B</span>
-              </dt>
-              <dd className="text-xs text-[#D9D0BE] leading-snug">
-                <strong className="text-[#F6F0E2]">Surenchère croissante :</strong> +2 ou +4 autorisé sur un +2. Aucun contre possible face à un +4.
-              </dd>
-            </div>
-
-            <div className="py-2.5 flex items-start gap-3">
-              <dt className="font-sekouno-mono text-[11px] font-bold text-[#099250] uppercase shrink-0 w-20 flex items-center gap-1 pt-0.5">
-                <EyeSlash weight="bold" className="w-3.5 h-3.5" />
-                <span>Règle C</span>
-              </dt>
-              <dd className="text-xs text-[#D9D0BE] leading-snug">
-                <strong className="text-[#F6F0E2]">Pioche secrète :</strong> une carte piochée jouable peut être posée ou gardée en main sans jamais être révélée aux adversaires.
-              </dd>
-            </div>
-          </dl>
-        </motion.section>
-
-        {/* Right Column: Physical Perforated Ivory & Obsidian Club Pass */}
-        <motion.main
-          data-jawoo-card=""
-          initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.05 }}
-          className="lg:col-span-6 rounded-[12px] border-2 border-[#D4A548]/75 bg-[#141924] shadow-[0_24px_60px_rgba(0,0,0,0.75)] overflow-hidden"
-        >
-          {/* Upper Raw-Ivory Ticket Stub */}
-          <div className="bg-[#F6F0E2] text-[#11131A] p-5 sm:px-6 sm:py-5">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <Ticket weight="fill" className="w-4 h-4 text-[#D92D20]" />
-                <span className="font-sekouno-mono text-[11px] font-bold uppercase tracking-widest">
-                  Billet d’admission table
-                </span>
-              </div>
-              <span className="font-sekouno-mono text-[11px] font-bold text-[#6E6656]">
-                {isConnected ? 'EN LIGNE' : 'CONNEXION...'}
-              </span>
-            </div>
-
-            {isInviteMode && roomCode ? (
-              <div className="p-3.5 rounded-[8px] bg-[#11131A] text-[#F6F0E2] flex items-center justify-between">
-                <div>
-                  <span className="font-sekouno-mono text-[10px] font-bold uppercase tracking-widest text-[#D4A548] block">
-                    Invitation directe reçue
-                  </span>
-                  <span className="text-xs text-[#D9D0BE]">Siège réservé à la table</span>
-                </div>
-                <span className="font-sekouno-mono text-2xl font-bold tracking-[0.2em] text-[#D4A548]">
-                  #{roomCode}
-                </span>
-              </div>
-            ) : (
-              <div
-                role="tablist"
-                className="grid grid-cols-2 gap-1.5 p-1 rounded-[8px] bg-[#E3DAC8] border border-[#11131A]/15"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'create'}
-                  onClick={() => {
-                    sounds.buttonClick();
-                    setMode('create');
-                    setLocalError(null);
-                  }}
-                  className={`py-2.5 px-3 rounded-[6px] font-sekouno-display font-black text-xs uppercase tracking-wider transition-[background-color,color] cursor-pointer ${
-                    mode === 'create'
-                      ? 'bg-[#11131A] text-[#F6F0E2]'
-                      : 'text-[#11131A]/70 hover:text-[#11131A]'
-                  }`}
-                >
-                  Ouvrir une table
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'join'}
-                  onClick={() => {
-                    sounds.buttonClick();
-                    setMode('join');
-                    setLocalError(null);
-                  }}
-                  className={`py-2.5 px-3 rounded-[6px] font-sekouno-display font-black text-xs uppercase tracking-wider transition-[background-color,color] cursor-pointer ${
-                    mode === 'join'
-                      ? 'bg-[#155EEF] text-[#FAF6EE]'
-                      : 'text-[#11131A]/70 hover:text-[#11131A]'
-                  }`}
-                >
-                  Entrer un code
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Perforated Ticket Seam */}
-          <div className="relative flex items-center bg-[#141924] -my-2.5 z-10 pointer-events-none">
-            <div className="w-5 h-5 rounded-full bg-[#0D1017] border-2 border-[#D4A548]/75 -ml-3 shrink-0" />
-            <div className="flex-1 border-t-2 border-dashed border-[#D4A548]/45 mx-2" />
-            <div className="w-5 h-5 rounded-full bg-[#0D1017] border-2 border-[#D4A548]/75 -mr-3 shrink-0" />
-          </div>
-
-          {/* Lower Obsidian Entry Form */}
-          <div className="p-5 sm:p-6 pt-5">
-            {(error || localError) && (
-              <div
-                role="alert"
-                className="mb-4 p-3 bg-[#241216] border border-[#D92D20] rounded-[8px] text-xs text-[#FAD1CE] flex items-center gap-2"
-              >
-                <WarningCircle weight="fill" className="w-4 h-4 text-[#D92D20] shrink-0" />
-                <span>{error || localError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="sekouno-player-name"
-                    className="font-sekouno-mono text-xs font-bold uppercase tracking-wider text-[#D9D0BE]"
-                  >
-                    Pseudonyme autour du tapis
-                  </label>
-                  <span className="font-sekouno-mono text-[11px] text-[#D9D0BE]/60">
-                    {playerName.trim().length}/20
-                  </span>
-                </div>
-                <input
-                  id="sekouno-player-name"
-                  type="text"
-                  autoComplete="nickname"
-                  value={playerName}
-                  onChange={(e) => setPlayerName(e.target.value)}
-                  placeholder="Ex : Sekou, Amina, Lucas..."
-                  maxLength={20}
-                  required
-                  autoFocus={!playerName}
-                  className="w-full px-3.5 py-3 bg-[#0D1017] border border-[#F6F0E2]/20 focus:border-[#D4A548] rounded-[8px] text-[#F6F0E2] placeholder:text-[#D9D0BE]/40 outline-none text-sm font-semibold transition-[border-color]"
-                />
-              </div>
-
-              {mode === 'join' && !isInviteMode && (
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="sekouno-room-code"
-                    className="block font-sekouno-mono text-xs font-bold uppercase tracking-wider text-[#D9D0BE]"
-                  >
-                    Code de la table (4 caractères)
-                  </label>
-                  <input
-                    id="sekouno-room-code"
-                    type="text"
-                    autoCapitalize="characters"
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={roomCode}
-                    onChange={(e) =>
-                      setRoomCode(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())
-                    }
-                    placeholder="EX : 8XF2"
-                    maxLength={4}
-                    required
-                    className="w-full px-4 py-3 bg-[#0D1017] border border-[#F6F0E2]/20 focus:border-[#D4A548] rounded-[8px] text-[#D4A548] font-sekouno-mono font-bold text-xl uppercase tracking-[0.28em] text-center placeholder:text-[#D9D0BE]/35 placeholder:text-sm placeholder:tracking-wider outline-none transition-[border-color]"
-                  />
-                </div>
-              )}
-
+          {/* Mode Selector Buttons (Red = Create, Blue = Join, matching Maquette 01) */}
+          {!isInviteMode ? (
+            <div className="grid grid-cols-2 gap-2.5">
               <button
-                type="submit"
-                disabled={isLoading || !isConnected}
-                className="jawoo-rise-btn w-full py-3.5 px-5 rounded-[8px] bg-[#D4A548] hover:text-white text-[#11131A] font-sekouno-display font-black text-sm sm:text-base uppercase tracking-wider transition-[transform,background-color,color] active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                type="button"
+                onClick={() => {
+                  sounds.buttonClick();
+                  setMode('create');
+                  setLocalError(null);
+                }}
+                className={`py-3 px-3 rounded-[10px] font-sekouno-display font-black text-xs sm:text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 transition-[transform,box-shadow,background-color] active:scale-[0.98] cursor-pointer ${
+                  mode === 'create'
+                    ? 'bg-[#D92B1E] text-[#FAF6EE] border-2 border-[#141414] shadow-[0_3px_0_0_#141414]'
+                    : 'bg-[#D92B1E]/90 text-[#FAF6EE]/95 border-2 border-transparent opacity-80 hover:opacity-100'
+                }`}
               >
-                {isLoading ? (
-                  <span>Préparation de la table...</span>
-                ) : !isConnected ? (
-                  <span>Connexion au salon...</span>
-                ) : isInviteMode ? (
-                  <>
-                    <UsersThree weight="bold" className="w-4 h-4" />
-                    <span>Prendre place à la table #{roomCode}</span>
-                    <ArrowRight weight="bold" className="w-4 h-4" />
-                  </>
-                ) : mode === 'create' ? (
-                  <>
-                    <Cards weight="bold" className="w-5 h-5" />
-                    <span>Ouvrir une table privée</span>
-                  </>
-                ) : (
-                  <>
-                    <UsersThree weight="bold" className="w-5 h-5" />
-                    <span>Rejoindre la table</span>
-                  </>
-                )}
+                <UsersThree weight="fill" className="w-4 h-4 shrink-0" />
+                <span>Créer un salon</span>
               </button>
 
-              {isInviteMode && (
-                <div className="text-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sounds.buttonClick();
-                      setIsInviteMode(false);
-                      setMode('create');
-                      setRoomCode('');
-                    }}
-                    className="font-sekouno-mono text-xs text-[#D9D0BE] hover:text-[#D4A548] underline transition-[color] cursor-pointer"
-                  >
-                    Ouvrir une nouvelle table ou saisir un autre code
-                  </button>
-                </div>
-              )}
-            </form>
-          </div>
-        </motion.main>
-      </div>
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.buttonClick();
+                  setMode('join');
+                  setLocalError(null);
+                  window.setTimeout(() => codeInputRef.current?.focus(), 60);
+                }}
+                className={`py-3 px-3 rounded-[10px] font-sekouno-display font-black text-xs sm:text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 transition-[transform,box-shadow,background-color] active:scale-[0.98] cursor-pointer ${
+                  mode === 'join'
+                    ? 'bg-[#0D64D8] text-[#FAF6EE] border-2 border-[#141414] shadow-[0_3px_0_0_#141414]'
+                    : 'bg-[#0D64D8]/90 text-[#FAF6EE]/95 border-2 border-transparent opacity-80 hover:opacity-100'
+                }`}
+              >
+                <MagnifyingGlass weight="bold" className="w-4 h-4 shrink-0" />
+                <span>Rejoindre</span>
+              </button>
+            </div>
+          ) : (
+            <div className="p-3 rounded-[10px] bg-[#141414] text-[#FAF6EE] border-2 border-[#141414] flex items-center justify-between gap-3">
+              <div>
+                <span className="font-sekouno-mono text-[10px] font-bold uppercase tracking-widest text-[#F2C918] block">
+                  Invitation reçue
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sounds.buttonClick();
+                    setIsInviteMode(false);
+                    setMode('create');
+                    setRoomCode('');
+                  }}
+                  className="text-[11px] text-[#FAF6EE]/70 hover:text-[#FAF6EE] underline cursor-pointer"
+                >
+                  Changer de salon
+                </button>
+              </div>
+              <span className="font-sekouno-mono text-2xl font-bold tracking-[0.2em] text-[#FAF6EE] bg-[#D92B1E] px-3 py-1 rounded-[6px]">
+                {roomCode}
+              </span>
+            </div>
+          )}
 
-      {/* Architectural Footer */}
-      <footer className="relative z-10 w-full max-w-6xl mx-auto pt-2 border-t border-[#F6F0E2]/10 flex items-center justify-between font-sekouno-mono text-[11px] text-[#D9D0BE]/65">
-        <span>CASA SEKOUNO • 02..15 SIÈGES</span>
-        <span>SYNCHRONISATION TEMPS RÉEL</span>
+          {/* Error Alert */}
+          {(error || localError) && (
+            <div
+              role="alert"
+              className="p-3 rounded-[10px] bg-[#D92B1E]/10 border-[1.5px] border-[#D92B1E] text-xs font-semibold text-[#9B1C13] flex items-center gap-2"
+            >
+              <WarningCircle weight="fill" className="w-4 h-4 text-[#D92B1E] shrink-0" />
+              <span>{error || localError}</span>
+            </div>
+          )}
+
+          {/* Clean Outlined Inputs */}
+          <div className={`grid gap-2.5 ${mode === 'join' && !isInviteMode ? 'grid-cols-1 sm:grid-cols-5' : 'grid-cols-1'}`}>
+            <div className={mode === 'join' && !isInviteMode ? 'sm:col-span-3' : ''}>
+              <label htmlFor="sekouno-player-name" className="sr-only">
+                Pseudonyme
+              </label>
+              <input
+                ref={nameInputRef}
+                id="sekouno-player-name"
+                type="text"
+                autoComplete="nickname"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                placeholder="Votre pseudo (ex : Sekou, Lina...)"
+                maxLength={20}
+                required
+                className="w-full px-4 py-3 bg-[#FAF6EE] border-[1.5px] border-[#141414] rounded-[10px] text-[#141414] placeholder:text-[#5C574E]/65 text-sm font-bold outline-none focus:ring-2 focus:ring-[#0D64D8] transition-shadow"
+              />
+            </div>
+
+            {mode === 'join' && !isInviteMode && (
+              <div className="sm:col-span-2">
+                <label htmlFor="sekouno-room-code" className="sr-only">
+                  Code du salon (4 caractères)
+                </label>
+                <input
+                  ref={codeInputRef}
+                  id="sekouno-room-code"
+                  type="text"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={roomCode}
+                  onChange={(e) =>
+                    setRoomCode(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())
+                  }
+                  placeholder="CODE"
+                  maxLength={4}
+                  required
+                  className="w-full px-3 py-3 bg-[#FAF6EE] border-[1.5px] border-[#141414] rounded-[10px] text-[#0D64D8] font-sekouno-mono font-bold text-base uppercase tracking-[0.22em] text-center placeholder:text-[#5C574E]/55 placeholder:text-xs placeholder:tracking-widest outline-none focus:ring-2 focus:ring-[#0D64D8] transition-shadow"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Primary Obsidian Pill CTA ("▶ JOUER", matching Maquette 01) */}
+          <button
+            type="submit"
+            disabled={isLoading || !isConnected}
+            className="w-full py-3.5 px-6 rounded-full bg-[#141414] hover:bg-[#222222] text-[#FAF6EE] font-sekouno-display font-black text-base sm:text-lg uppercase tracking-[0.08em] sekouno-btn-shadow active:translate-y-0.5 transition-[transform,background-color] flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
+          >
+            {isLoading ? (
+              <span>Préparation...</span>
+            ) : !isConnected ? (
+              <span>Connexion...</span>
+            ) : (
+              <>
+                <Play weight="fill" className="w-5 h-5" />
+                <span>
+                  {isInviteMode
+                    ? `Rejoindre #${roomCode}`
+                    : mode === 'create'
+                    ? 'Jouer'
+                    : 'Rejoindre le salon'}
+                </span>
+              </>
+            )}
+          </button>
+        </motion.form>
+
+        {/* 3 Real Rules Cards (exact visual rhythm of Maquette 01) */}
+        <motion.section
+          data-jawoo-card=""
+          initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1 }}
+          className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3 mt-7"
+          aria-label="Règles de la table Sekouno"
+        >
+          <div className="relative pt-4">
+            <div className="flex justify-center -mb-3 relative z-10">
+              <span className="w-8 h-8 rounded-full bg-[#F5F1E8] flex items-center justify-center">
+                <Lightning weight="fill" className="w-6 h-6 text-[#0D64D8]" />
+              </span>
+            </div>
+            <div className="h-full px-3 pt-5 pb-3.5 rounded-[10px] border-[1.5px] border-[#141414] bg-[#F5F1E8] text-center">
+              <h2 className="font-sekouno-display font-black text-xs uppercase tracking-wider text-[#0D64D8]">
+                Cumul +2 / +4
+              </h2>
+              <p className="mt-1 text-[11px] font-medium text-[#141414]/80 leading-snug">
+                Surenchère possible sur un +2. Aucun contre sur un +4.
+              </p>
+            </div>
+          </div>
+
+          <div className="relative pt-4">
+            <div className="flex justify-center -mb-3 relative z-10">
+              <span className="w-8 h-8 rounded-full bg-[#F5F1E8] flex items-center justify-center">
+                <Prohibit weight="bold" className="w-6 h-6 text-[#D92B1E]" />
+              </span>
+            </div>
+            <div className="h-full px-3 pt-5 pb-3.5 rounded-[10px] border-[1.5px] border-[#141414] bg-[#F5F1E8] text-center">
+              <h2 className="font-sekouno-display font-black text-xs uppercase tracking-wider text-[#D92B1E]">
+                Fin en couleur
+              </h2>
+              <p className="mt-1 text-[11px] font-medium text-[#141414]/80 leading-snug">
+                Interdit de finir sur un Joker ou un +4.
+              </p>
+            </div>
+          </div>
+
+          <div className="relative pt-4">
+            <div className="flex justify-center -mb-3 relative z-10">
+              <span className="w-8 h-8 rounded-full bg-[#F5F1E8] flex items-center justify-center">
+                <EyeSlash weight="fill" className="w-6 h-6 text-[#0D64D8]" />
+              </span>
+            </div>
+            <div className="h-full px-3 pt-5 pb-3.5 rounded-[10px] border-[1.5px] border-[#141414] bg-[#F5F1E8] text-center">
+              <h2 className="font-sekouno-display font-black text-xs uppercase tracking-wider text-[#0D64D8]">
+                Pioche secrète
+              </h2>
+              <p className="mt-1 text-[11px] font-medium text-[#141414]/80 leading-snug">
+                Posez ou gardez la carte piochée sans la révéler.
+              </p>
+            </div>
+          </div>
+        </motion.section>
+      </main>
+
+      {/* Bottom Editorial Signature (Maquette 01 diamond rule) */}
+      <footer className="relative z-10 w-full max-w-md mx-auto pt-4 pb-1 flex items-center justify-center gap-3 text-[#141414]">
+        <span className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent to-[#D92B1E]" aria-hidden="true" />
+        <span className="w-2 h-2 rotate-45 bg-[#D92B1E] shrink-0" aria-hidden="true" />
+        <span className="font-sekouno-display text-[11px] font-black uppercase tracking-[0.26em]">
+          SEKOUNO
+        </span>
+        <span className="w-2 h-2 rotate-45 bg-[#0D64D8] shrink-0" aria-hidden="true" />
+        <span className="h-[1.5px] flex-1 bg-gradient-to-l from-transparent to-[#0D64D8]" aria-hidden="true" />
       </footer>
     </div>
   );

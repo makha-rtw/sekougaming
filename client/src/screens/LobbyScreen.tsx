@@ -1,17 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion, AnimatePresence } from 'motion/react';
 import { GameStatePublic } from '../../../shared/types.js';
 import {
   CrownSimple,
   Copy,
   Check,
-  ShareNetwork,
-  Cards,
+  UsersThree,
   SignOut,
   XCircle,
-  UsersThree,
+  QrCode,
+  Infinity as InfinityIcon,
+  UserCircle,
+  X,
 } from '@phosphor-icons/react';
-import { getPlayerColor } from '../components/OpponentRing.js';
+import { CardView } from '../components/CardView.js';
+import { SekounoLogo } from '../components/SekounoLogo.js';
+import { getPlayerAvatarBg } from '../components/OpponentRing.js';
 import { sounds } from '../utils/sound.js';
 import { useScreenEnterChoreography } from '../animations/jawooEngine.js';
 
@@ -37,6 +41,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const reduceMotion = useReducedMotion();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
   const screenRef = useRef<HTMLDivElement>(null);
 
@@ -92,239 +97,298 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   return (
     <div
       ref={screenRef}
-      className="sekouno-salon-world min-h-[100dvh] w-full flex flex-col justify-between px-3 sm:px-6 py-3 pt-safe pb-safe select-none"
+      className="sekouno-salon-world min-h-[100dvh] w-full flex flex-col justify-between px-4 sm:px-6 py-3 pt-safe pb-safe select-none"
     >
-      <div className="w-full max-w-5xl mx-auto flex-1 flex flex-col justify-between">
-        {/* Top Salon Rail */}
-        <header data-jawoo-header="" className="flex items-center justify-between py-2 border-b border-[#F6F0E2]/15">
+      <div className="w-full max-w-lg mx-auto flex-1 flex flex-col justify-between">
+        {/* Top Minimal Action Bar */}
+        <header data-jawoo-header="" className="flex items-center justify-between py-1">
           {isHost ? (
             <button
               type="button"
               onClick={onCloseRoom || onLeaveRoom}
-              className="jawoo-rise-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#241216] hover:text-white border border-[#D92D20]/60 font-sekouno-mono text-xs font-bold uppercase text-[#F98076] transition-[background-color,color] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF6EE] hover:bg-[#D92B1E] hover:text-[#FAF6EE] border-[1.5px] border-[#141414] font-sekouno-mono text-[11px] font-bold uppercase text-[#141414] transition-colors cursor-pointer"
             >
-              <XCircle weight="bold" className="w-4 h-4" />
-              <span>Fermer la table</span>
+              <XCircle weight="bold" className="w-3.5 h-3.5" />
+              <span>Fermer</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={onLeaveRoom}
-              className="jawoo-rise-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#141924] hover:text-white border border-[#F6F0E2]/20 font-sekouno-mono text-xs font-bold uppercase text-[#D9D0BE] transition-[background-color,color] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF6EE] hover:bg-[#141414] hover:text-[#FAF6EE] border-[1.5px] border-[#141414] font-sekouno-mono text-[11px] font-bold uppercase text-[#141414] transition-colors cursor-pointer"
             >
-              <SignOut weight="bold" className="w-4 h-4" />
+              <SignOut weight="bold" className="w-3.5 h-3.5" />
               <span>Quitter</span>
             </button>
           )}
 
-          <div className="flex items-center gap-2">
-            <span className="font-sekouno-mono text-xs font-bold uppercase tracking-widest text-[#D4A548]">
-              Foyer de Table • #{publicState.roomCode}
-            </span>
-          </div>
-
-          <div className="w-20 hidden sm:block" />
+          <span className="font-sekouno-mono text-[11px] font-bold uppercase tracking-wider text-[#5C574E]">
+            {connectedPlayers.length} / 15 en ligne
+          </span>
         </header>
 
-        {/* Main 2-Column Perforated Invitation Ticket & Seating Ledger */}
-        <main className="my-auto py-4 grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-          {/* Left: Detachable Ivory & Obsidian Invitation Pass */}
-          <motion.section
-            data-jawoo-card=""
-            initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="md:col-span-5 rounded-[12px] border-2 border-[#D4A548]/75 bg-[#141924] flex flex-col justify-between overflow-hidden shadow-2xl"
-          >
-            {/* Top Ivory QR Stub */}
-            <div className="bg-[#F6F0E2] text-[#11131A] p-5 text-center">
-              <span className="font-sekouno-mono text-[10px] font-bold uppercase tracking-widest text-[#6E6656] block">
-                Billet d’invitation directe
-              </span>
+        {/* Main Centered Lobby Content (Maquette 03) */}
+        <main className="my-auto py-4 flex flex-col items-center w-full">
+          {/* Brand Logo + Heading + Pill Room Code */}
+          <div className="text-center mb-5 flex flex-col items-center">
+            <SekounoLogo variant="light" size="md" />
 
-              <div
-                data-jawoo-image=""
-                className="mt-3 p-2.5 bg-white rounded-[8px] border border-[#11131A]/20 inline-block"
-              >
-                {qrCodeUrl ? (
-                  <img
-                    src={qrCodeUrl}
-                    alt={`QR Code ${publicState.roomCode}`}
-                    className="w-36 h-36 sm:w-40 sm:h-40 object-contain"
-                  />
-                ) : (
-                  <div className="w-36 h-36 sm:w-40 sm:h-40 bg-[#E6DEC8] rounded-[6px] flex items-center justify-center font-sekouno-mono text-xs text-[#6E6656]">
-                    ...
-                  </div>
-                )}
-              </div>
-            </div>
+            <h1
+              data-jawoo-title=""
+              className="mt-2 font-sekouno-display font-black italic uppercase text-[clamp(2.2rem,8vw,3.1rem)] leading-none tracking-[-0.02em] text-[#141414]"
+            >
+              SALON PRIVÉ
+            </h1>
 
-            {/* Perforated Seam */}
-            <div className="relative flex items-center bg-[#141924] -my-2.5 z-10 pointer-events-none">
-              <div className="w-5 h-5 rounded-full bg-[#0D1017] border-2 border-[#D4A548]/75 -ml-3 shrink-0" />
-              <div className="flex-1 border-t-2 border-dashed border-[#D4A548]/45 mx-2" />
-              <div className="w-5 h-5 rounded-full bg-[#0D1017] border-2 border-[#D4A548]/75 -mr-3 shrink-0" />
-            </div>
-
-            {/* Bottom Obsidian Room Code Readout */}
-            <div className="p-5 text-center">
-              <span className="font-sekouno-mono text-[10px] font-bold uppercase tracking-widest text-[#D9D0BE]/70 block">
-                Code de la table
-              </span>
-              <div
-                data-jawoo-title=""
-                className="font-sekouno-mono text-3xl sm:text-4xl font-bold text-[#D4A548] tracking-[0.22em] my-1.5"
-              >
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              title="Cliquer pour copier le code"
+              className="mt-3.5 inline-flex items-center gap-2.5 px-5 py-1.5 rounded-full border-[1.5px] border-[#141414] bg-[#FAF6EE] hover:bg-[#EAE3D5] transition-colors cursor-pointer"
+            >
+              <span className="font-sekouno-mono text-lg sm:text-xl font-bold tracking-[0.28em] text-[#141414] pl-1">
                 {publicState.roomCode}
-              </div>
+              </span>
+              {copiedCode ? (
+                <Check weight="bold" className="w-4 h-4 text-[#169E42]" />
+              ) : (
+                <Copy weight="bold" className="w-4 h-4 text-[#5C574E]" />
+              )}
+            </button>
+            {copiedCode && (
+              <span className="mt-1 font-sekouno-mono text-[10px] font-bold uppercase text-[#169E42]">
+                Code copié !
+              </span>
+            )}
+          </div>
 
-              <div className="grid grid-cols-2 gap-2 mt-3">
-                <button
-                  type="button"
-                  onClick={handleCopyCode}
-                  className="jawoo-rise-btn py-2.5 px-3 bg-[#1B2230] hover:text-white text-[#F6F0E2] rounded-[6px] font-sekouno-mono text-xs font-bold flex items-center justify-center gap-1.5 border border-[#F6F0E2]/15 transition-[background-color,color] cursor-pointer"
-                >
-                  {copiedCode ? (
-                    <Check weight="bold" className="w-4 h-4 text-[#099250]" />
-                  ) : (
-                    <Copy weight="bold" className="w-4 h-4 text-[#D4A548]" />
-                  )}
-                  <span>{copiedCode ? 'Copié' : 'Copier code'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="jawoo-rise-btn py-2.5 px-3 bg-[#1B2230] hover:text-white text-[#F6F0E2] rounded-[6px] font-sekouno-mono text-xs font-bold flex items-center justify-center gap-1.5 border border-[#F6F0E2]/15 transition-[background-color,color] cursor-pointer"
-                >
-                  {copiedLink ? (
-                    <Check weight="bold" className="w-4 h-4 text-[#099250]" />
-                  ) : (
-                    <ShareNetwork weight="bold" className="w-4 h-4 text-[#D4A548]" />
-                  )}
-                  <span>{copiedLink ? 'Lien copié' : 'Inviter'}</span>
-                </button>
-              </div>
+          {error && (
+            <div
+              role="alert"
+              className="w-full mb-3 p-3 rounded-[10px] bg-[#D92B1E]/10 border-[1.5px] border-[#D92B1E] text-xs font-semibold text-[#9B1C13] text-center"
+            >
+              {error}
             </div>
-          </motion.section>
+          )}
 
-          {/* Right: Architectural Seating Ledger */}
+          {/* 2-Column Matte Obsidian Player Cards Grid (Maquette 03) */}
           <motion.section
             data-jawoo-card=""
-            initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="md:col-span-7 bg-[#141924] border border-[#F6F0E2]/15 rounded-[12px] p-5 flex flex-col justify-between shadow-2xl"
+            className="w-full grid grid-cols-2 gap-2.5 max-h-[38vh] overflow-y-auto no-scrollbar pb-1"
+            aria-label="Joueurs dans le salon"
           >
-            <div>
-              <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-[#F6F0E2]/15">
-                <div className="flex items-center gap-2">
-                  <UsersThree weight="bold" className="w-5 h-5 text-[#D4A548]" />
-                  <h2 className="font-sekouno-display font-black text-lg uppercase tracking-wide text-[#F6F0E2]">
-                    Sièges occupés
-                  </h2>
-                </div>
-                <span className="font-sekouno-mono text-xs font-bold px-2.5 py-1 rounded-[5px] bg-[#0D1017] text-[#D4A548] border border-[#D4A548]/40">
-                  {String(publicState.players.length).padStart(2, '0')} / 15
-                </span>
-              </div>
-
-              {error && (
+            {publicState.players.map((p, idx) => {
+              const avatarBg = getPlayerAvatarBg(idx);
+              return (
                 <div
-                  role="alert"
-                  className="mb-3 p-3 bg-[#241216] border border-[#D92D20] rounded-[8px] text-xs text-[#FAD1CE]"
+                  key={p.id}
+                  className={`rounded-[10px] bg-[#141414] text-[#FAF6EE] p-3 flex flex-col justify-between min-h-[5.75rem] border-2 ${
+                    p.id === myPlayerId ? 'border-[#D92B1E]' : 'border-[#141414]'
+                  }`}
                 >
-                  {error}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[36vh] overflow-y-auto pr-1 no-scrollbar">
-                {publicState.players.map((p, idx) => (
-                  <div
-                    key={p.id}
-                    className={`flex items-center justify-between p-2.5 rounded-[8px] border ${
-                      p.id === myPlayerId
-                        ? 'bg-[#1B2230] border-[#D4A548]/60'
-                        : 'bg-[#0D1017] border-[#F6F0E2]/10'
-                    }`}
-                  >
+                  <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="relative shrink-0">
-                        <div
-                          className={`w-9 h-9 rounded-[6px] ${getPlayerColor(
-                            idx
-                          )} flex items-center justify-center font-sekouno-display font-black text-xs border border-[#F6F0E2]/25`}
-                        >
-                          {p.name.slice(0, 2).toUpperCase()}
-                        </div>
+                      <div
+                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full ${avatarBg} flex items-center justify-center shrink-0 relative`}
+                      >
+                        <UserCircle weight="fill" className="w-6 h-6 sm:w-7 sm:h-7 opacity-90" />
                         <span
-                          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0D1017] ${
-                            p.isConnected ? 'bg-[#099250]' : 'bg-zinc-500'
+                          className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#141414] ${
+                            p.isConnected ? 'bg-[#169E42]' : 'bg-zinc-500'
                           }`}
                         />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-bold text-xs sm:text-sm text-[#F6F0E2] truncate">
-                          {p.name}{' '}
-                          {p.id === myPlayerId && (
-                            <span className="font-sekouno-mono text-[10px] text-[#D4A548]">
-                              [VOUS]
-                            </span>
-                          )}
+                        <div className="font-sekouno-display font-bold text-sm sm:text-[15px] leading-tight truncate text-[#FAF6EE]">
+                          {p.name}
                         </div>
-                        <div className="font-sekouno-mono text-[10px] text-[#D9D0BE]/65">
-                          SIÈGE #{String(idx + 1).padStart(2, '0')}
-                        </div>
+                        {p.id === myPlayerId && (
+                          <span className="font-sekouno-mono text-[9px] font-bold uppercase tracking-wider text-[#F2C918]">
+                            TOI
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    {p.isHost && (
-                      <div className="inline-flex items-center gap-1 font-sekouno-mono text-[10px] text-[#11131A] font-bold bg-[#D4A548] px-2 py-0.5 rounded-[4px] shrink-0 uppercase">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 mt-1 ${
+                        p.isConnected ? 'bg-[#FAF6EE]' : 'bg-zinc-600'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-white/10">
+                    <span className="font-sekouno-mono text-[10px] text-[#FAF6EE]/65">
+                      SIÈGE #{String(idx + 1).padStart(2, '0')}
+                    </span>
+
+                    {p.isHost ? (
+                      <span className="inline-flex items-center gap-1 font-sekouno-mono text-[10px] font-bold uppercase text-[#F2C918]">
                         <CrownSimple weight="fill" className="w-3 h-3" />
                         <span>Hôte</span>
-                      </div>
+                      </span>
+                    ) : (
+                      <span
+                        className={`font-sekouno-mono text-[10px] font-bold uppercase ${
+                          p.isConnected ? 'text-[#FAF6EE]/90' : 'text-zinc-500'
+                        }`}
+                      >
+                        • {p.isConnected ? 'En ligne' : 'Absent'}
+                      </span>
                     )}
                   </div>
-                ))}
+                </div>
+              );
+            })}
+          </motion.section>
+
+          {/* Horizontally Divided Cream Rules Summary Box (Maquette 03) */}
+          <div
+            data-jawoo-card=""
+            className="w-full mt-4 rounded-[12px] border-[1.5px] border-[#141414] bg-[#F5F1E8] grid grid-cols-12 items-stretch overflow-hidden"
+          >
+            <div className="col-span-5 px-3 py-3.5 flex items-center justify-center gap-2 border-r-[1.5px] border-[#141414]">
+              <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                <div className="absolute -rotate-[14deg] -translate-x-2">
+                  <CardView showBack size="xs" />
+                </div>
+                <div className="relative rotate-[8deg] translate-x-2">
+                  <CardView card={{ id: 'lb_w4', color: 'black', value: 'wild4' }} size="xs" />
+                </div>
               </div>
+              <InfinityIcon weight="bold" className="w-7 h-7 text-[#0D64D8] shrink-0" />
             </div>
 
-            <div className="mt-4 pt-3.5 border-t border-[#F6F0E2]/15">
-              {isHost ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.playCard();
-                    onStartGame();
-                  }}
-                  disabled={!canStart || isLoading}
-                  className={`w-full py-3.5 px-6 rounded-[8px] font-sekouno-display font-black text-sm sm:text-base uppercase tracking-wider flex items-center justify-center gap-2 transition-[transform,background-color] active:scale-[0.99] ${
-                    canStart
-                      ? 'bg-[#D4A548] hover:bg-[#e0b458] text-[#11131A] cursor-pointer'
-                      : 'bg-[#0D1017] text-[#D9D0BE]/45 border border-[#F6F0E2]/10 cursor-not-allowed'
-                  }`}
-                >
-                  {isLoading ? (
-                    <span>Distribution en cours...</span>
-                  ) : canStart ? (
-                    <>
-                      <Cards weight="bold" className="w-5 h-5" />
-                      <span>Distribuer ({connectedPlayers.length} joueurs)</span>
-                    </>
-                  ) : (
-                    <span>En attente d’un 2e joueur connecté...</span>
-                  )}
-                </button>
-              ) : (
-                <div className="py-3 px-4 rounded-[8px] bg-[#0D1017] border border-[#D4A548]/30 text-center font-sekouno-mono text-xs text-[#D4A548]">
-                  En attente de la distribution par l’hôte de la table...
-                </div>
-              )}
+            <div className="col-span-7 px-4 py-3 flex flex-col justify-center space-y-0.5 text-xs sm:text-[13px] font-bold text-[#141414]">
+              <span>7 cartes par joueur</span>
+              <span>2 à 15 joueurs</span>
+              <span className="text-[#5C574E] font-semibold">Cumul +2/+4 · Fin en couleur</span>
             </div>
-          </motion.section>
+          </div>
+
+          {/* Stacked Action Buttons (Red primary + Outlined Invite + QR Code toggle) */}
+          <div className="w-full mt-4 space-y-2.5">
+            {isHost ? (
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playCard();
+                  onStartGame();
+                }}
+                disabled={!canStart || isLoading}
+                className={`w-full py-3.5 px-6 rounded-[10px] font-sekouno-display font-black text-sm sm:text-base uppercase tracking-[0.06em] transition-[transform,background-color] active:scale-[0.98] ${
+                  canStart
+                    ? 'bg-[#D92B1E] hover:bg-[#BF2419] text-[#FAF6EE] shadow-[0_3px_0_0_#141414] cursor-pointer'
+                    : 'bg-[#141414]/15 text-[#141414]/45 border-[1.5px] border-[#141414]/20 cursor-not-allowed'
+                }`}
+              >
+                {isLoading
+                  ? 'Distribution en cours...'
+                  : canStart
+                  ? `Lancer la partie (${connectedPlayers.length})`
+                  : 'En attente d’un 2e joueur...'}
+              </button>
+            ) : (
+              <div className="w-full py-3.5 px-4 rounded-[10px] bg-[#141414] text-[#FAF6EE] text-center font-sekouno-mono text-xs font-bold uppercase tracking-wider">
+                En attente du lancement par l’hôte...
+              </div>
+            )}
+
+            <div className="flex items-stretch gap-2">
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="flex-1 py-3 px-4 rounded-[10px] bg-[#FAF6EE] hover:bg-[#EAE3D5] border-[1.5px] border-[#141414] text-[#141414] font-sekouno-display font-black text-xs sm:text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check weight="bold" className="w-4 h-4 text-[#169E42]" />
+                    <span>Lien copié !</span>
+                  </>
+                ) : (
+                  <>
+                    <UsersThree weight="fill" className="w-4 h-4 text-[#0D64D8]" />
+                    <span>Inviter des amis</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.buttonClick();
+                  setShowQrModal(true);
+                }}
+                aria-label="Afficher le QR Code"
+                title="Afficher le QR Code"
+                className="px-4 rounded-[10px] bg-[#FAF6EE] hover:bg-[#EAE3D5] border-[1.5px] border-[#141414] text-[#141414] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <QrCode weight="bold" className="w-5 h-5 text-[#141414]" />
+              </button>
+            </div>
+          </div>
         </main>
 
-        <div />
+        <div className="h-2" />
       </div>
+
+      {/* QR Code Modal (preserves full QR code feature cleanly) */}
+      <AnimatePresence>
+        {showQrModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowQrModal(false)}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={reduceMotion ? false : { scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xs rounded-[14px] bg-[#F5F1E8] border-2 border-[#141414] p-5 text-center shadow-2xl"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-sekouno-display font-black text-sm uppercase tracking-wider text-[#141414]">
+                  QR Code du salon
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(false)}
+                  aria-label="Fermer"
+                  className="p-1.5 rounded-full hover:bg-[#EAE3D5] text-[#141414] cursor-pointer"
+                >
+                  <X weight="bold" className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-3 bg-white rounded-[10px] border-[1.5px] border-[#141414] inline-block">
+                {qrCodeUrl ? (
+                  <img
+                    src={qrCodeUrl}
+                    alt={`QR Code du salon ${publicState.roomCode}`}
+                    className="w-44 h-44 object-contain"
+                  />
+                ) : (
+                  <div className="w-44 h-44 bg-[#EAE3D5] rounded-[6px] flex items-center justify-center font-sekouno-mono text-xs text-[#5C574E]">
+                    Chargement...
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-3 font-sekouno-mono text-xl font-bold tracking-[0.26em] text-[#141414]">
+                {publicState.roomCode}
+              </div>
+              <p className="mt-1 text-xs text-[#5C574E]">
+                Scannez pour rejoindre directement la partie.
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -9,15 +9,17 @@ import { HostPenaltyModal } from '../components/HostPenaltyModal.js';
 import {
   ArrowsClockwise,
   ArrowsCounterClockwise,
+  ArrowRight,
   FastForward,
   WarningCircle,
   SignOut,
   XCircle,
-  ArrowDown,
   SpeakerHigh,
   SpeakerSlash,
-  Fire,
   ArrowsDownUp,
+  Lightbulb,
+  User,
+  Cards,
 } from '@phosphor-icons/react';
 import { sounds } from '../utils/sound.js';
 import { useScreenEnterChoreography } from '../animations/jawooEngine.js';
@@ -57,31 +59,31 @@ interface GameScreenProps {
 
 const SUIT_STATUS: Record<
   PlayableColor,
-  { hex: string; borderHex: string; label: string; plaqueClass: string }
+  { hex: string; label: string; dotClass: string; badgeClass: string }
 > = {
   red: {
-    hex: '#D92D20',
-    borderHex: 'rgba(217, 45, 32, 0.55)',
+    hex: '#D92B1E',
     label: 'Rouge',
-    plaqueClass: 'bg-[#D92D20] text-[#FAF6EE] border-[#FAF6EE]/40',
+    dotClass: 'bg-[#D92B1E]',
+    badgeClass: 'bg-[#D92B1E] text-[#FAF6EE] border-[#FAF6EE]/30',
   },
   blue: {
-    hex: '#155EEF',
-    borderHex: 'rgba(21, 94, 239, 0.55)',
+    hex: '#0D64D8',
     label: 'Bleu',
-    plaqueClass: 'bg-[#155EEF] text-[#FAF6EE] border-[#FAF6EE]/40',
+    dotClass: 'bg-[#0D64D8]',
+    badgeClass: 'bg-[#0D64D8] text-[#FAF6EE] border-[#FAF6EE]/30',
   },
   green: {
-    hex: '#099250',
-    borderHex: 'rgba(9, 146, 80, 0.55)',
+    hex: '#169E42',
     label: 'Vert',
-    plaqueClass: 'bg-[#099250] text-[#FAF6EE] border-[#FAF6EE]/40',
+    dotClass: 'bg-[#169E42]',
+    badgeClass: 'bg-[#169E42] text-[#FAF6EE] border-[#FAF6EE]/30',
   },
   yellow: {
-    hex: '#DC9B06',
-    borderHex: 'rgba(220, 155, 6, 0.65)',
+    hex: '#F2C918',
     label: 'Jaune',
-    plaqueClass: 'bg-[#DC9B06] text-[#11131A] border-[#11131A]/40',
+    dotClass: 'bg-[#F2C918]',
+    badgeClass: 'bg-[#F2C918] text-[#141414] border-[#141414]/30',
   },
 };
 
@@ -110,7 +112,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
   const [flyingCards, setFlyingCards] = useState<FlyingCardAnim[]>([]);
   const [discardHistory, setDiscardHistory] = useState<DiscardHistoryItem[]>(() =>
-    pub.topDiscard ? [{ card: pub.topDiscard, angle: -2, offsetX: 0, offsetY: 0 }] : []
+    pub.topDiscard ? [{ card: pub.topDiscard, angle: 4, offsetX: 0, offsetY: 0 }] : []
   );
   const [callout, setCallout] = useState<TableCallout | null>(null);
 
@@ -119,7 +121,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const currentTurnPlayer = pub.players.find((p) => p.id === pub.currentTurnPlayerId);
   const isHost = pub.hostId === myPlayerId;
 
-  const triggerCallout = (title: string, subtitle?: string, accent = '#D4A548') => {
+  const triggerCallout = (title: string, subtitle?: string, accent = '#F2C918') => {
     const id = `c_${Date.now()}_${Math.random()}`;
     setCallout({ id, title, subtitle, accent });
     window.setTimeout(() => {
@@ -152,31 +154,31 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       playedLocallyCardIdRef.current = null;
 
       if (top.value === 'skip') {
-        triggerCallout('PASSE-TOUR', pub.lastActionMessage || undefined, '#D92D20');
+        triggerCallout('PASSE-TOUR', pub.lastActionMessage || undefined, '#D92B1E');
       } else if (top.value === 'reverse') {
         triggerCallout(
           'SENS INVERSÉ',
           pub.direction === 1 ? 'Sens horaire' : 'Sens anti-horaire',
-          '#155EEF'
+          '#0D64D8'
         );
       } else if (top.value === 'draw2') {
         triggerCallout(
           '+2 CARTES',
           pub.penaltyStack ? `Cumul : +${pub.penaltyStack.totalCards}` : undefined,
-          '#DC9B06'
+          '#F2C918'
         );
       } else if (top.value === 'wild4') {
         triggerCallout(
           '+4 JOKER',
           pub.penaltyStack ? `Cumul : +${pub.penaltyStack.totalCards}` : undefined,
-          '#D92D20'
+          '#D92B1E'
         );
       } else if (top.value === 'wild') {
         const suitName = pub.currentColor ? SUIT_STATUS[pub.currentColor].label : '';
         triggerCallout(
           'COULEUR IMPOSÉE',
           suitName ? `Nouvelle couleur : ${suitName}` : undefined,
-          '#D4A548'
+          pub.currentColor ? SUIT_STATUS[pub.currentColor].hex : '#F2C918'
         );
       }
     }
@@ -187,7 +189,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     if (pub.unoNotice && pub.unoNotice.timestamp !== prevUnoTimestampRef.current) {
       prevUnoTimestampRef.current = pub.unoNotice.timestamp;
       sounds.uno();
-      triggerCallout('SEKO !', `${pub.unoNotice.playerName} n'a plus qu'une carte.`, '#D4A548');
+      triggerCallout('SEKO !', `${pub.unoNotice.playerName} n'a plus qu'une carte.`, '#F2C918');
     }
   }, [pub.unoNotice]);
 
@@ -345,79 +347,104 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     Boolean(onCallUno) &&
     (clientState.canCallUno || (myHand.length <= 2 && myHand.length >= 1 && !mePublic?.hasCalledUno));
 
+  const tipMessage = isMyTurn
+    ? clientState.canPassTurn
+      ? 'CARTE PIOCHÉE JOUABLE'
+      : hasNoPlayableCards
+      ? 'PIOCHEZ UNE CARTE'
+      : `${playableCardsCount} COUP${playableCardsCount > 1 ? 'S' : ''} POSSIBLE${playableCardsCount > 1 ? 'S' : ''}`
+    : pub.lastActionMessage || 'EN ATTENTE DE VOTRE TOUR';
+
   return (
     <div
       ref={screenRef}
-      className="sekouno-salon-world h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col justify-between pt-safe pl-safe pr-safe select-none relative"
+      className="sekouno-table-world h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col justify-between pt-safe pl-safe pr-safe select-none relative"
     >
-      {/* 1. TOP ARCHITECTURAL SALON RAIL + OPPONENTS */}
-      <header data-jawoo-header="" className="relative z-20 flex-shrink-0 px-2.5 pt-1.5 pb-1">
-        <div className="flex items-center justify-between py-1.5 px-3 mb-1.5 rounded-[9px] bg-[#141924] border border-[#F6F0E2]/15">
-          <div className="flex items-center gap-2.5">
-            <span className="font-sekouno-mono font-bold text-xs tracking-wider text-[#11131A] bg-[#D4A548] px-2 py-0.5 rounded-[4px]">
-              #{pub.roomCode}
-            </span>
-            <span className="font-sekouno-display font-black text-xs uppercase tracking-wider text-[#F6F0E2] hidden sm:inline">
-              CASA SEKOUNO
-            </span>
-          </div>
+      {/* Subtle curved table horizon echoing Maquette 02 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-[-20%] top-[6.5rem] h-[70vh] rounded-[50%] border-t border-white/[0.06] bg-gradient-to-b from-white/[0.025] to-transparent"
+      />
 
-          {pub.lastActionMessage && (
-            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-[5px] bg-[#0D1017] border border-[#F6F0E2]/12 text-xs text-[#D9D0BE] max-w-md truncate">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D4A548] shrink-0" />
-              <span className="truncate">{pub.lastActionMessage}</span>
-            </div>
-          )}
-
+      {/* 1. TOP HEADER BAR (Maquette 02) */}
+      <header data-jawoo-header="" className="relative z-20 flex-shrink-0 px-3 pt-2 pb-1">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+          {/* Left compact icon buttons */}
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={toggleSound}
-              aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
-              title={isMuted ? 'Activer le son' : 'Couper le son'}
-              className="p-1.5 rounded-[5px] bg-[#0D1017] hover:bg-[#1B2230] border border-[#F6F0E2]/15 text-[#D9D0BE] transition-[background-color] cursor-pointer"
-            >
-              {isMuted ? (
-                <SpeakerSlash weight="bold" className="w-4 h-4 text-[#D92D20]" />
-              ) : (
-                <SpeakerHigh weight="bold" className="w-4 h-4 text-[#D4A548]" />
-              )}
-            </button>
-
             {isHost ? (
               <button
                 type="button"
                 onClick={onCloseRoom || onLeaveRoom}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[5px] bg-[#241216] hover:bg-[#381A20] border border-[#D92D20]/60 font-sekouno-mono text-[11px] font-bold uppercase text-[#F98076] transition-[background-color] cursor-pointer"
-                title="Fermer la table pour tous les joueurs"
+                className="w-9 h-9 rounded-[10px] bg-[#1F1F1F] hover:bg-[#D92B1E] border border-white/15 flex items-center justify-center text-[#FAF6EE] transition-colors cursor-pointer"
+                title="Fermer la table"
+                aria-label="Fermer la table"
               >
-                <XCircle weight="bold" className="w-3.5 h-3.5" />
-                <span className="hidden xs:inline">Fermer</span>
+                <XCircle weight="bold" className="w-4 h-4" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onLeaveRoom}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[5px] bg-[#0D1017] hover:bg-[#1B2230] border border-[#F6F0E2]/15 font-sekouno-mono text-[11px] font-bold uppercase text-[#D9D0BE] transition-[background-color] cursor-pointer"
+                className="w-9 h-9 rounded-[10px] bg-[#1F1F1F] hover:bg-[#2E2E2E] border border-white/15 flex items-center justify-center text-[#FAF6EE] transition-colors cursor-pointer"
                 title="Quitter la table"
+                aria-label="Quitter la table"
               >
-                <SignOut weight="bold" className="w-3.5 h-3.5" />
-                <span className="hidden xs:inline">Quitter</span>
+                <SignOut weight="bold" className="w-4 h-4" />
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
+              title={isMuted ? 'Activer le son' : 'Couper le son'}
+              className="w-9 h-9 rounded-[10px] bg-[#1F1F1F] hover:bg-[#2E2E2E] border border-white/15 flex items-center justify-center text-[#FAF6EE] transition-colors cursor-pointer"
+            >
+              {isMuted ? (
+                <SpeakerSlash weight="bold" className="w-4 h-4 text-[#D92B1E]" />
+              ) : (
+                <SpeakerHigh weight="bold" className="w-4 h-4 text-[#FAF6EE]" />
+              )}
+            </button>
+          </div>
+
+          {/* Center Bold Turn Announcement (No fake timer!) */}
+          <div className="text-center min-w-0">
+            <div className="font-sekouno-display font-black text-base sm:text-xl uppercase tracking-[0.04em] text-[#FAF6EE] leading-none truncate">
+              {isMyTurn ? 'À TON TOUR' : `TOUR DE ${currentTurnPlayer?.name || '...'}`}
+            </div>
+            <div className="mt-1 font-sekouno-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#FAF6EE]/55">
+              SALON #{pub.roomCode}
+            </div>
+          </div>
+
+          {/* Right Status Pill (Maquette 02 "EN LIGNE") */}
+          <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#1E1E1E] border border-white/15 shrink-0">
+            <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+              <span className="w-[3px] h-1.5 bg-[#84CC16] rounded-full" />
+              <span className="w-[3px] h-2 bg-[#84CC16] rounded-full" />
+              <span className="w-[3px] h-2.5 bg-[#84CC16] rounded-full" />
+              <span className="w-[3px] h-3 bg-[#84CC16] rounded-full" />
+            </span>
+            <span className="font-sekouno-mono text-[10px] font-bold uppercase tracking-wider text-[#FAF6EE] hidden xs:inline">
+              En ligne
+            </span>
           </div>
         </div>
 
-        <OpponentRing
-          opponents={opponents}
-          currentTurnPlayerId={pub.currentTurnPlayerId}
-          isHost={isHost}
-          onSelectPlayerForPenalty={(player) => setSelectedPenaltyTarget(player)}
-          onCatchUno={onCatchUno}
-        />
+        {/* Opponents Row */}
+        <div className="mt-2 sm:mt-3">
+          <OpponentRing
+            opponents={opponents}
+            currentTurnPlayerId={pub.currentTurnPlayerId}
+            isHost={isHost}
+            onSelectPlayerForPenalty={(player) => setSelectedPenaltyTarget(player)}
+            onCatchUno={onCatchUno}
+          />
+        </div>
       </header>
 
-      {/* 2. CENTER ARCHITECTURAL GAMING TABLE */}
+      {/* 2. CENTER TABLE PILES + ACTION BAR (Maquette 02) */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-3 min-h-0">
         <AnimatePresence>
           {error && (
@@ -426,16 +453,16 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               role="alert"
-              className="absolute top-1 z-40 max-w-sm w-full px-3.5 py-2 bg-[#241216] border-2 border-[#D92D20] rounded-[8px] text-xs text-[#FAD1CE] flex items-center gap-2 shadow-xl"
+              className="absolute top-0 z-40 max-w-sm w-full px-3.5 py-2 bg-[#2A1212] border-2 border-[#D92B1E] rounded-[10px] text-xs font-semibold text-[#FAF6EE] flex items-center gap-2 shadow-xl"
             >
-              <WarningCircle weight="fill" className="w-4 h-4 text-[#D92D20] shrink-0" />
+              <WarningCircle weight="fill" className="w-4 h-4 text-[#D92B1E] shrink-0" />
               <span className="leading-snug">{error}</span>
             </motion.div>
           )}
         </AnimatePresence>
 
         {pub.penaltyStack && (
-          <div className="w-full px-1 z-30 mb-2">
+          <div className="w-full px-1 z-30 mb-3">
             <PenaltyBanner
               penaltyStack={pub.penaltyStack}
               players={pub.players}
@@ -446,92 +473,33 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           </div>
         )}
 
-        {pub.lastActionMessage && !pub.penaltyStack && (
-          <div className="md:hidden mb-2 px-3 py-1 rounded-[5px] bg-[#141924] border border-[#F6F0E2]/15 text-[11px] text-[#D9D0BE] max-w-xs truncate">
-            {pub.lastActionMessage}
-          </div>
-        )}
+        {/* Center Piles Row */}
+        <div className="relative flex items-center justify-center gap-5 sm:gap-9">
+          {/* DRAW PILE (Pioche épaisse façon Maquette 02) */}
+          <div className="relative -rotate-[4deg]" id="draw-pile-anchor">
+            {/* Tranches de cartes empilées */}
+            <div className="pointer-events-none absolute top-[9px] left-[3px] w-full h-full rounded-[11px] bg-[#9E9789] border border-black/40" />
+            <div className="pointer-events-none absolute top-[6px] left-[2px] w-full h-full rounded-[11px] bg-[#C9C1B2] border border-black/30" />
+            <div className="pointer-events-none absolute top-[3px] left-[1px] w-full h-full rounded-[11px] bg-[#E5DEC9] border border-black/20" />
 
-        {/* Center Architectural Table Mat */}
-        <div
-          className="relative px-6 py-5 sm:px-12 sm:py-8 rounded-[18px] bg-[#141924] flex items-center justify-center gap-5 sm:gap-11 shadow-[0_24px_60px_rgba(0,0,0,0.75)] transition-[border-color] duration-300"
-          style={{
-            border: `2px solid ${activeSuit ? activeSuit.borderHex : 'rgba(212, 165, 72, 0.45)'}`,
-          }}
-        >
-          {/* Inner architectural brass frame with corner ticks */}
-          <div className="pointer-events-none absolute inset-2 rounded-[12px] border border-[#D4A548]/20" />
-
-          {/* DRAW PILE (Pioche) */}
-          <div className="flex flex-col items-center relative z-10" id="draw-pile-anchor">
-            <div className="relative">
-              <div className="pointer-events-none absolute top-1.5 left-1.5 w-full h-full rounded-[11px] bg-[#C8BFA9] border border-black/35" />
-              <div className="pointer-events-none absolute top-0.5 left-0.5 w-full h-full rounded-[11px] bg-[#E2D9C6] border border-black/25" />
-
-              <CardView
-                showBack
-                size="md"
-                onClick={isMyTurn && !clientState.canPassTurn ? handleManualDraw : undefined}
-                className={`
-                  relative
-                  ${
-                    isMyTurn && !clientState.canPassTurn
-                      ? 'cursor-pointer hover:-translate-y-1.5 active:scale-95'
-                      : 'brightness-90'
-                  }
-                  ${
-                    hasNoPlayableCards
-                      ? 'ring-2 ring-[#D4A548]'
-                      : ''
-                  }
-                `}
-              />
-
-              <span className="absolute -bottom-2 -right-2 bg-[#0D1017] text-[#D4A548] border border-[#D4A548]/60 font-sekouno-mono text-[11px] font-bold px-2 py-0.5 rounded-[4px]">
-                {pub.drawPileCount}
-              </span>
-            </div>
-
-            {isMyTurn && !clientState.canPassTurn ? (
-              <button
-                type="button"
-                onClick={handleManualDraw}
-                className={`mt-3 px-3 py-1 rounded-[5px] font-sekouno-mono text-xs font-bold uppercase flex items-center gap-1 transition-[transform,background-color] active:scale-95 cursor-pointer ${
-                  hasNoPlayableCards
-                    ? 'bg-[#D4A548] text-[#11131A] animate-pulse-fast'
-                    : 'bg-[#1B2230] hover:bg-[#252E40] text-[#F6F0E2] border border-[#F6F0E2]/20'
-                }`}
-              >
-                <ArrowDown weight="bold" className="w-3.5 h-3.5" />
-                <span>{hasNoPlayableCards ? 'Piocher' : 'Pioche'}</span>
-              </button>
-            ) : (
-              <span className="mt-3 font-sekouno-mono text-[10px] uppercase tracking-wider text-[#D9D0BE]/65">
-                Pioche
-              </span>
-            )}
+            <CardView
+              showBack
+              size="md"
+              onClick={isMyTurn && !clientState.canPassTurn ? handleManualDraw : undefined}
+              className={`relative sm:scale-[1.12] ${
+                isMyTurn && !clientState.canPassTurn
+                  ? 'cursor-pointer hover:-translate-y-2 active:scale-95'
+                  : 'brightness-95'
+              } ${hasNoPlayableCards ? 'ring-[3px] ring-[#F2C918]' : ''}`}
+            />
           </div>
 
-          {/* DIRECTION COMPASS */}
-          <div className="flex flex-col items-center justify-center gap-1.5 relative z-10">
-            <div
-              className="w-10 h-10 sm:w-12 sm:h-12 rounded-[8px] bg-[#0D1017] border border-[#D4A548]/40 flex items-center justify-center"
-              title={pub.direction === 1 ? 'Sens horaire' : 'Sens anti-horaire'}
-            >
-              {pub.direction === 1 ? (
-                <ArrowsClockwise weight="bold" className="w-5 h-5 sm:w-6 sm:h-6 text-[#D4A548] animate-spin-slow" />
-              ) : (
-                <ArrowsCounterClockwise weight="bold" className="w-5 h-5 sm:w-6 sm:h-6 text-[#155EEF] animate-spin-slow" />
-              )}
-            </div>
-            <span className="font-sekouno-mono text-[10px] font-bold uppercase tracking-wider text-[#D9D0BE]/80">
-              {pub.direction === 1 ? 'Horaire' : 'Anti-hor.'}
-            </span>
-          </div>
+          {/* DISCARD PILE (Défausse épaisse façon Maquette 02) */}
+          <div className="relative rotate-[4deg]" id="discard-pile-anchor">
+            <div className="pointer-events-none absolute top-[8px] right-[2px] w-full h-full rounded-[11px] bg-[#A39C8E] border border-black/35" />
+            <div className="pointer-events-none absolute top-[4px] right-[1px] w-full h-full rounded-[11px] bg-[#DDD5C4] border border-black/25" />
 
-          {/* DISCARD PILE (Défausse) */}
-          <div className="flex flex-col items-center relative z-10" id="discard-pile-anchor">
-            <div className="relative w-[4.5rem] h-[6.6rem] sm:w-[5.2rem] sm:h-[7.6rem] md:w-[5.6rem] md:h-[8.2rem] flex items-center justify-center">
+            <div className="relative w-[4.7rem] h-[7rem] sm:w-[5.5rem] sm:h-[8.2rem] md:w-[6rem] md:h-[8.9rem] sm:scale-[1.12] flex items-center justify-center">
               {discardHistory.length > 0 ? (
                 discardHistory.map((item, idx) => {
                   const isTop = idx === discardHistory.length - 1;
@@ -540,7 +508,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                       key={`${item.card.id}_${idx}`}
                       initial={
                         isTop && !reduceMotion
-                          ? { scale: 1.25, y: -22, rotate: item.angle - 6, opacity: 0.85 }
+                          ? { scale: 1.25, y: -24, rotate: item.angle - 6, opacity: 0.85 }
                           : false
                       }
                       animate={{
@@ -548,7 +516,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                         x: isTop ? 0 : item.offsetX,
                         y: isTop ? 0 : item.offsetY,
                         rotate: item.angle,
-                        opacity: isTop ? 1 : 0.72,
+                        opacity: isTop ? 1 : 0.78,
                       }}
                       transition={{ type: 'spring', stiffness: 360, damping: 24 }}
                       className="absolute inset-0 flex items-center justify-center pointer-events-none"
@@ -559,24 +527,42 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   );
                 })
               ) : (
-                <div className="w-full h-full rounded-[11px] border-2 border-dashed border-[#F6F0E2]/20 flex items-center justify-center font-sekouno-mono text-xs text-[#D9D0BE]/50">
+                <div className="w-full h-full rounded-[11px] border-2 border-dashed border-white/25 flex items-center justify-center font-sekouno-mono text-xs text-white/50">
                   Vide
                 </div>
               )}
             </div>
+          </div>
 
-            {activeSuit && pub.currentColor ? (
-              <div
-                className={`mt-3 px-2.5 py-0.5 rounded-[4px] border font-sekouno-mono text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${activeSuit.plaqueClass}`}
+          {/* Floating Turn & Suit Pill (desktop / tablet side pill echoing Maquette 02) */}
+          <div className="hidden sm:flex flex-col items-start gap-1.5 ml-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1C1C1C] border border-white/12 text-[11px] font-bold uppercase tracking-wider text-[#FAF6EE] shadow-lg">
+              <ArrowRight weight="bold" className="w-3.5 h-3.5 text-[#F2C918]" />
+              <span>{isMyTurn ? 'À toi de jouer' : `Tour de ${currentTurnPlayer?.name || '...'}`}</span>
+            </div>
+
+            <div className="inline-flex items-center gap-2">
+              {activeSuit && pub.currentColor && (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-sekouno-mono text-[10px] font-bold uppercase ${activeSuit.badgeClass}`}
+                >
+                  <SuitPip color={pub.currentColor} className="w-2.5 h-2.5" />
+                  <span>{activeSuit.label}</span>
+                </span>
+              )}
+
+              <span
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1C1C1C] border border-white/12 font-sekouno-mono text-[10px] font-bold text-[#FAF6EE]/80"
+                title={pub.direction === 1 ? 'Sens horaire' : 'Sens anti-horaire'}
               >
-                <SuitPip color={pub.currentColor} className="w-2.5 h-2.5" />
-                <span>{activeSuit.label}</span>
-              </div>
-            ) : (
-              <span className="mt-3 font-sekouno-mono text-[10px] uppercase tracking-wider text-[#D9D0BE]/65">
-                Défausse
+                {pub.direction === 1 ? (
+                  <ArrowsClockwise weight="bold" className="w-3.5 h-3.5 text-[#F2C918] animate-spin-slow" />
+                ) : (
+                  <ArrowsCounterClockwise weight="bold" className="w-3.5 h-3.5 text-[#0D64D8] animate-spin-slow" />
+                )}
+                <span>{pub.direction === 1 ? 'Horaire' : 'Anti-hor.'}</span>
               </span>
-            )}
+            </div>
           </div>
 
           {/* KINETIC TABLE CALLOUT */}
@@ -588,10 +574,10 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 animate={{ scale: 1, opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center justify-center text-center"
+                className="pointer-events-none absolute inset-x-[-1rem] top-1/2 -translate-y-1/2 z-30 flex flex-col items-center justify-center text-center"
               >
                 <div
-                  className="px-5 py-2.5 rounded-[8px] bg-[#0D1017]/95 border-2 shadow-2xl"
+                  className="px-5 py-2.5 rounded-[12px] bg-[#141414]/95 border-2 shadow-2xl"
                   style={{ borderColor: callout.accent }}
                 >
                   <div
@@ -601,7 +587,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     {callout.title}
                   </div>
                   {callout.subtitle && (
-                    <div className="text-[11px] sm:text-xs font-medium text-[#F6F0E2] mt-0.5">
+                    <div className="text-[11px] sm:text-xs font-medium text-[#FAF6EE] mt-0.5">
                       {callout.subtitle}
                     </div>
                   )}
@@ -610,76 +596,120 @@ export const GameScreen: React.FC<GameScreenProps> = ({
             )}
           </AnimatePresence>
         </div>
-      </main>
 
-      {/* 3. ARCHITECTURAL PLAYER HAND DOCK */}
-      <footer className="relative z-20 flex-shrink-0 bg-[#141924] border-t-2 border-[#D4A548]/45 pt-2.5 pb-2 px-2.5 shadow-[0_-16px_40px_rgba(0,0,0,0.7)]">
-        {/* Turn Bar + Action Controls */}
-        <div className="flex items-center justify-between gap-2 mb-2.5 px-1">
-          <div className="flex items-center gap-2 min-w-0">
+        {/* Mobile compact suit + direction strip */}
+        <div className="sm:hidden mt-4 flex items-center justify-center gap-2">
+          {activeSuit && pub.currentColor && (
             <span
-              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                isMyTurn ? 'bg-[#D4A548]' : 'bg-[#F6F0E2]/25'
-              }`}
-            />
-            <div className="flex items-center gap-1.5 truncate">
-              <span
-                className={`font-sekouno-display text-xs sm:text-sm font-black uppercase tracking-wider px-2.5 py-1 rounded-[5px] truncate ${
-                  isMyTurn
-                    ? 'bg-[#D4A548] text-[#11131A]'
-                    : 'bg-[#0D1017] text-[#D9D0BE] border border-[#F6F0E2]/12'
-                }`}
-              >
-                {isMyTurn ? 'À votre tour' : `Tour de ${currentTurnPlayer?.name || '...'}`}
-              </span>
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-sekouno-mono text-[10px] font-bold uppercase ${activeSuit.badgeClass}`}
+            >
+              <SuitPip color={pub.currentColor} className="w-2.5 h-2.5" />
+              <span>{activeSuit.label}</span>
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1C1C1C] border border-white/12 font-sekouno-mono text-[10px] font-bold text-[#FAF6EE]/80">
+            {pub.direction === 1 ? (
+              <ArrowsClockwise weight="bold" className="w-3 h-3 text-[#F2C918] animate-spin-slow" />
+            ) : (
+              <ArrowsCounterClockwise weight="bold" className="w-3 h-3 text-[#0D64D8] animate-spin-slow" />
+            )}
+            <span>{pub.direction === 1 ? 'Horaire' : 'Anti-hor.'}</span>
+          </span>
+        </div>
 
-              {mePublic?.hasCalledUno && (
-                <span className="px-2 py-0.5 rounded-[4px] bg-[#D92D20] text-[#FAF6EE] font-sekouno-mono font-bold text-[10px] uppercase tracking-wider">
-                  SEKO annoncé
-                </span>
-              )}
-            </div>
+        {/* CENTER TACTILE ACTION STRIP (Exact Maquette 02: [count] [PIOCHER] [SEKO!]) */}
+        <div className="mt-5 sm:mt-7 flex items-center justify-center gap-2.5 sm:gap-3">
+          {/* Draw pile counter square */}
+          <div
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-[12px] bg-[#1C1C1C] border border-white/15 flex items-center justify-center font-sekouno-display font-black text-xl sm:text-2xl text-[#FAF6EE] shadow-inner"
+            title={`${pub.drawPileCount} cartes restantes dans la pioche`}
+          >
+            {pub.drawPileCount}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Primary Cream Button: PIOCHER (ou PASSER) */}
+          {clientState.canPassTurn && onPassTurn ? (
+            <button
+              type="button"
+              onClick={() => {
+                sounds.buttonClick();
+                onPassTurn();
+              }}
+              className="h-12 sm:h-14 px-8 sm:px-12 rounded-[12px] bg-[#F2C918] hover:bg-[#F7D332] text-[#141414] font-sekouno-display font-black text-base sm:text-xl uppercase tracking-[0.06em] shadow-[0_4px_0_0_#A68700] active:translate-y-0.5 transition-[transform,background-color] flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <FastForward weight="bold" className="w-5 h-5" />
+              <span>Passer</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleManualDraw}
+              disabled={!isMyTurn}
+              className={`h-12 sm:h-14 px-8 sm:px-12 rounded-[12px] font-sekouno-display font-black text-base sm:text-xl uppercase tracking-[0.06em] transition-[transform,background-color,opacity] flex items-center justify-center gap-2 ${
+                isMyTurn
+                  ? `bg-[#F5F1E8] hover:bg-white text-[#141414] shadow-[0_4px_0_0_rgba(0,0,0,0.45)] active:translate-y-0.5 cursor-pointer ${
+                      hasNoPlayableCards ? 'ring-[3px] ring-[#F2C918] animate-pulse-fast' : ''
+                    }`
+                  : 'bg-[#F5F1E8]/20 text-[#FAF6EE]/45 border border-white/10 cursor-not-allowed'
+              }`}
+            >
+              <span>Piocher</span>
+            </button>
+          )}
+
+          {/* Bold Red SEKO! Button (Maquette 02 red UNO badge with ! dot) */}
+          <button
+            type="button"
+            onClick={showUnoButton ? handleManualUno : undefined}
+            disabled={!showUnoButton}
+            className={`relative h-12 sm:h-14 px-4 sm:px-5 rounded-[12px] flex flex-col items-center justify-center transition-[transform,background-color,opacity] ${
+              showUnoButton
+                ? 'bg-[#D92B1E] hover:bg-[#BF2419] text-[#FAF6EE] shadow-[0_4px_0_0_#7F1811] active:translate-y-0.5 cursor-pointer animate-pulse-fast'
+                : 'bg-[#D92B1E]/35 text-[#FAF6EE]/55 border border-[#D92B1E]/40 cursor-not-allowed'
+            }`}
+            title={showUnoButton ? 'Crier SEKO !' : 'Disponible à 1 ou 2 cartes'}
+          >
+            {showUnoButton && (
+              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#FAF6EE] text-[#D92B1E] border-2 border-[#121212] font-sekouno-display font-black text-xs flex items-center justify-center">
+                !
+              </span>
+            )}
+            <Cards weight="fill" className="w-4 h-4 leading-none" />
+            <span className="font-sekouno-display font-black text-[11px] sm:text-xs uppercase tracking-wider leading-none mt-0.5">
+              SEKO
+            </span>
+          </button>
+        </div>
+      </main>
+
+      {/* 3. BOTTOM PLAYER HAND ZONE (Maquette 02) */}
+      <footer className="relative z-20 flex-shrink-0 pt-1 pb-2 px-2 sm:px-4">
+        {/* Contextual Tip & Sort Pill Row */}
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 px-1 mb-1">
+          <div className="flex items-center gap-2">
             {myHand.length > 2 && (
               <button
                 type="button"
                 onClick={cycleSortMode}
-                className="px-2.5 py-1.5 rounded-[5px] bg-[#0D1017] hover:bg-[#1B2230] border border-[#F6F0E2]/15 font-sekouno-mono text-[11px] font-bold uppercase text-[#D9D0BE] flex items-center gap-1 transition-[background-color] cursor-pointer"
+                className="px-2.5 py-1 rounded-full bg-[#1C1C1C] hover:bg-[#2A2A2A] border border-white/15 font-sekouno-mono text-[10px] font-bold uppercase text-[#FAF6EE] flex items-center gap-1 transition-colors cursor-pointer"
                 title="Trier vos cartes par couleur ou par valeur"
               >
-                <ArrowsDownUp weight="bold" className="w-3.5 h-3.5 text-[#D4A548]" />
-                <span className="hidden xs:inline">
+                <ArrowsDownUp weight="bold" className="w-3.5 h-3.5 text-[#F2C918]" />
+                <span>
                   {sortMode === 'none' ? 'Trier' : sortMode === 'color' ? 'Couleur' : 'Valeur'}
                 </span>
               </button>
             )}
-
-            {showUnoButton && (
-              <button
-                type="button"
-                onClick={handleManualUno}
-                className="px-3 py-1.5 rounded-[6px] bg-[#D92D20] hover:bg-[#b82217] text-[#FAF6EE] border border-[#FAF6EE]/30 font-sekouno-display font-black text-xs uppercase tracking-wider active:scale-95 flex items-center gap-1.5 animate-pulse-fast cursor-pointer"
-              >
-                <Fire weight="fill" className="w-4 h-4" />
-                <span>Crier SEKO</span>
-              </button>
+            {mePublic?.hasCalledUno && (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F2C918] text-[#141414] font-sekouno-mono font-bold text-[10px] uppercase tracking-wider">
+                SEKO annoncé
+              </span>
             )}
+          </div>
 
-            {clientState.canPassTurn && onPassTurn && (
-              <button
-                type="button"
-                onClick={() => {
-                  sounds.buttonClick();
-                  onPassTurn();
-                }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] font-sekouno-display font-black text-xs uppercase tracking-wider bg-[#D4A548] hover:bg-[#e0b458] text-[#11131A] active:scale-95 transition-[transform,background-color] cursor-pointer"
-              >
-                <FastForward weight="bold" className="w-4 h-4" />
-                <span>Passer</span>
-              </button>
-            )}
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1C1C1C] border border-white/12 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#FAF6EE] max-w-[65%] truncate">
+            <Lightbulb weight="fill" className="w-3.5 h-3.5 text-[#F2C918] shrink-0" />
+            <span className="truncate">{tipMessage}</span>
           </div>
         </div>
 
@@ -696,7 +726,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 clientState.canPassTurn && pub.drawnCardPlayableId === card.id
               );
               const mid = (displayedHand.length - 1) / 2;
-              const tilt = displayedHand.length <= 12 ? (idx - mid) * 1.3 : 0;
+              const tilt = displayedHand.length <= 12 ? (idx - mid) * 1.6 : 0;
 
               return (
                 <div
@@ -705,11 +735,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     zIndex: idx,
                     transform: `rotate(${tilt}deg)`,
                   }}
-                  className={`
-                    relative transition-transform duration-200
-                    ${idx === 0 ? '' : '-ml-2.5 sm:-ml-3.5 md:-ml-4'}
-                    hover:z-40 hover:!rotate-0
-                  `}
+                  className={`relative transition-transform duration-200 ${
+                    idx === 0 ? '' : '-ml-3.5 sm:-ml-4 md:-ml-5'
+                  } hover:z-40 hover:!rotate-0`}
                 >
                   <CardView
                     card={card}
@@ -725,34 +753,24 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           </div>
         </div>
 
-        {/* Bottom Telemetry Line */}
-        <div className="flex items-center justify-between font-sekouno-mono text-[11px] text-[#D9D0BE]/70 px-1.5 pt-1 border-t border-[#F6F0E2]/10">
-          <span>
-            MAIN :{' '}
-            <strong className="text-[#F6F0E2]">
-              {myHand.length} CARTE{myHand.length > 1 ? 'S' : ''}
-            </strong>
-          </span>
-          <span>
-            {isMyTurn ? (
-              clientState.canPassTurn ? (
-                <strong className="text-[#D4A548]">
-                  Carte piochée jouable : posez ou passez
-                </strong>
-              ) : hasNoPlayableCards ? (
-                <strong className="text-[#D4A548]">
-                  Aucune carte jouable : piochez au centre
-                </strong>
-              ) : (
-                <span className="text-[#D9D0BE]">
-                  <strong className="text-[#D4A548]">{playableCardsCount}</strong> COUP
-                  {playableCardsCount > 1 ? 'S' : ''} POSSIBLE
-                  {playableCardsCount > 1 ? 'S' : ''}
-                </span>
-              )
-            ) : (
-              <span>Salon en cours...</span>
-            )}
+        {/* Bottom-left Player Pill (Maquette 02) */}
+        <div className="max-w-5xl mx-auto flex items-center justify-between px-1 pt-1">
+          <div className="inline-flex items-center gap-2">
+            <div className="w-9 h-9 rounded-full bg-[#D92B1E] text-[#FAF6EE] border-2 border-[#FAF6EE]/80 flex items-center justify-center shrink-0">
+              <User weight="fill" className="w-5 h-5" />
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1C1C1C] border border-white/15">
+              <span className="font-sekouno-display font-bold text-xs text-[#FAF6EE] max-w-[120px] truncate">
+                {mePublic?.name || 'Moi'}
+              </span>
+              <span className="px-1.5 py-0.5 rounded-full bg-[#84CC16] text-[#141414] font-sekouno-mono text-[9px] font-bold uppercase leading-none">
+                En ligne
+              </span>
+            </div>
+          </div>
+
+          <span className="font-sekouno-mono text-[11px] font-bold text-[#FAF6EE]/60">
+            {myHand.length} carte{myHand.length > 1 ? 's' : ''}
           </span>
         </div>
       </footer>
@@ -796,7 +814,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         return null;
       })}
 
-      {/* Wild Suit Picker Modal */}
+      {/* Color Picker Modal (Maquette 04) */}
       <ColorPickerModal
         isOpen={pendingCard !== null}
         onSelectColor={handleColorSelected}

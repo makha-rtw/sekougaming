@@ -1,29 +1,32 @@
 import React from 'react';
 import { PlayerPublic } from '../../../shared/types.js';
-import { CrownSimple, Gavel, Lightning } from '@phosphor-icons/react';
+import { CrownSimple, Gavel, Lightning, User, Cards } from '@phosphor-icons/react';
 import { sounds } from '../utils/sound.js';
 
-export const PLAYER_AVATAR_GRADIENTS = [
-  'bg-[#D92D20] text-[#F6F0E2]',
-  'bg-[#155EEF] text-[#F6F0E2]',
-  'bg-[#099250] text-[#F6F0E2]',
-  'bg-[#DC9B06] text-[#11131A]',
-  'bg-[#7A2E8E] text-[#F6F0E2]',
-  'bg-[#0E706E] text-[#F6F0E2]',
-  'bg-[#C4451C] text-[#F6F0E2]',
-  'bg-[#2D46B9] text-[#F6F0E2]',
-  'bg-[#A6264C] text-[#F6F0E2]',
-  'bg-[#237A3B] text-[#F6F0E2]',
-  'bg-[#B84A14] text-[#F6F0E2]',
-  'bg-[#127285] text-[#F6F0E2]',
-  'bg-[#5636B8] text-[#F6F0E2]',
-  'bg-[#C77700] text-[#11131A]',
-  'bg-[#3E54AC] text-[#F6F0E2]',
+export const PLAYER_AVATAR_STYLES = [
+  'bg-[#0D64D8] text-[#FAF6EE]',
+  'bg-[#169E42] text-[#FAF6EE]',
+  'bg-[#D92B1E] text-[#FAF6EE]',
+  'bg-[#F2C918] text-[#141414]',
+  'bg-[#7A2E8E] text-[#FAF6EE]',
+  'bg-[#0E706E] text-[#FAF6EE]',
+  'bg-[#C4451C] text-[#FAF6EE]',
+  'bg-[#2D46B9] text-[#FAF6EE]',
+  'bg-[#A6264C] text-[#FAF6EE]',
+  'bg-[#237A3B] text-[#FAF6EE]',
+  'bg-[#B84A14] text-[#FAF6EE]',
+  'bg-[#127285] text-[#FAF6EE]',
+  'bg-[#5636B8] text-[#FAF6EE]',
+  'bg-[#E08A00] text-[#141414]',
+  'bg-[#3E54AC] text-[#FAF6EE]',
 ];
 
-export function getPlayerColor(index: number): string {
-  return PLAYER_AVATAR_GRADIENTS[index % PLAYER_AVATAR_GRADIENTS.length];
+export function getPlayerAvatarBg(index: number): string {
+  return PLAYER_AVATAR_STYLES[index % PLAYER_AVATAR_STYLES.length];
 }
+
+// Alias conservé pour compatibilité éventuelle
+export const getPlayerColor = getPlayerAvatarBg;
 
 interface OpponentRingProps {
   opponents: PlayerPublic[];
@@ -43,12 +46,12 @@ export const OpponentRing: React.FC<OpponentRingProps> = ({
   if (opponents.length === 0) return null;
 
   return (
-    <div className="w-full flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar py-1.5 px-1">
+    <div className="w-full flex items-start justify-center gap-5 sm:gap-9 overflow-x-auto no-scrollbar pt-2 pb-1 px-3">
       {opponents.map((player, idx) => {
         const isCurrentTurn = currentTurnPlayerId === player.id;
         const canCatch = player.cardCount === 1 && !player.hasCalledUno;
-        const badgeTone = getPlayerColor(idx);
-        const visibleMiniCards = Math.min(player.cardCount, 5);
+        const avatarBg = getPlayerAvatarBg(idx);
+        const lowCards = player.cardCount <= 2;
 
         return (
           <div
@@ -59,80 +62,90 @@ export const OpponentRing: React.FC<OpponentRingProps> = ({
                 onSelectPlayerForPenalty(player);
               }
             }}
-            className={`
-              relative flex-shrink-0 flex items-center gap-2.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-[9px]
-              border transition-[transform,border-color,background-color,opacity] duration-200 select-none
-              ${isHost ? 'cursor-pointer hover:border-[#D4A548]/70' : ''}
-              ${
-                isCurrentTurn
-                  ? 'bg-[#1B2230] border-2 border-[#D4A548] shadow-[0_6px_18px_rgba(0,0,0,0.5)] -translate-y-[1px] z-10'
-                  : 'bg-[#141924] border-[#F6F0E2]/12 opacity-85 hover:opacity-100'
-              }
-            `}
+            className={`relative flex-shrink-0 flex flex-col items-center select-none transition-transform duration-200 ${
+              isHost ? 'cursor-pointer hover:-translate-y-0.5' : ''
+            } ${isCurrentTurn ? 'scale-[1.04] z-10' : 'opacity-90 hover:opacity-100'}`}
             title={isHost ? `Arbitrage : infliger une pénalité à ${player.name}` : undefined}
           >
-            {/* Active turn brass corner indicator */}
-            {isCurrentTurn && (
-              <span className="pointer-events-none absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-[#D4A548]" />
-            )}
-
-            {/* Architectural Seat Monogram */}
-            <div className="relative shrink-0">
+            {/* Avatar circulaire coloré (Maquette 02) */}
+            <div className="relative">
               <div
-                className={`w-8 h-8 rounded-[6px] ${badgeTone} flex items-center justify-center font-sekouno-display font-black text-xs border border-[#F6F0E2]/25`}
+                className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full ${avatarBg} flex items-center justify-center border-[3px] shadow-lg transition-all ${
+                  isCurrentTurn
+                    ? 'border-[#FAF6EE] ring-[3px] ring-[#F2C918]/80'
+                    : 'border-white/25'
+                }`}
               >
-                {player.name.slice(0, 2).toUpperCase()}
+                <User weight="fill" className="w-8 h-8 sm:w-9 sm:h-9 opacity-90" />
               </div>
+
+              {/* Point de connexion */}
               <span
-                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#141924] ${
-                  player.isConnected ? 'bg-[#099250]' : 'bg-zinc-500'
+                className={`absolute top-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-[#121212] ${
+                  player.isConnected ? 'bg-[#169E42]' : 'bg-zinc-500'
                 }`}
                 title={player.isConnected ? 'En ligne' : 'Hors ligne'}
               />
+
+              {/* Couronne hôte */}
+              {player.isHost && (
+                <span
+                  className="absolute -top-1.5 -left-1 w-5 h-5 rounded-full bg-[#141414] border border-[#F2C918] flex items-center justify-center"
+                  title="Hôte du salon"
+                >
+                  <CrownSimple weight="fill" className="w-3 h-3 text-[#F2C918]" />
+                </span>
+              )}
+
+              {/* Bouton arbitrage hôte discret */}
+              {isHost && onSelectPlayerForPenalty && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    sounds.buttonClick();
+                    onSelectPlayerForPenalty(player);
+                  }}
+                  className="absolute -bottom-0.5 -right-1.5 w-6 h-6 rounded-full bg-[#241214] hover:bg-[#D92B1E] text-[#FAF6EE] border border-[#D92B1E] flex items-center justify-center transition-colors cursor-pointer z-20"
+                  title={`Infliger une pénalité à ${player.name}`}
+                >
+                  <Gavel weight="bold" className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
-            {/* Name & Card Count Stack */}
-            <div className="flex flex-col text-left min-w-0">
-              <div className="flex items-center gap-1">
-                <span
-                  className={`font-semibold text-xs max-w-[78px] sm:max-w-[104px] truncate ${
-                    isCurrentTurn ? 'text-[#D4A548]' : 'text-[#F6F0E2]'
-                  }`}
-                >
-                  {player.name}
-                </span>
-                {player.isHost && (
-                  <CrownSimple weight="fill" className="w-3 h-3 text-[#D4A548] shrink-0" />
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <div className="flex items-center -space-x-1">
-                  {Array.from({ length: visibleMiniCards }).map((_, cIdx) => (
-                    <span
-                      key={cIdx}
-                      className="inline-block w-2 h-3 rounded-[1.5px] bg-[#121620] border border-[#F6F0E2]/75"
-                    />
-                  ))}
-                </div>
-
-                <span
-                  className={`font-sekouno-mono text-xs font-bold ${
-                    player.cardCount === 1 ? 'text-[#D92D20]' : 'text-[#D9D0BE]'
-                  }`}
-                >
-                  {player.cardCount}
-                </span>
-
-                {player.hasCalledUno && (
-                  <span className="bg-[#D92D20] text-[#F6F0E2] font-sekouno-mono font-bold text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-[3px]">
-                    SEKO
-                  </span>
-                )}
-              </div>
+            {/* Étiquette nom sombre (chevauche légèrement l'avatar comme sur la Maquette 02) */}
+            <div
+              className={`-mt-2.5 relative z-10 px-3 py-0.5 rounded-full border text-xs font-extrabold max-w-[104px] truncate shadow ${
+                isCurrentTurn
+                  ? 'bg-[#FAF6EE] text-[#141414] border-[#141414]'
+                  : 'bg-[#1F1F1F] text-[#FAF6EE] border-white/15'
+              }`}
+            >
+              {player.name}
             </div>
 
-            {/* Catch UNO button if opponent has 1 card and failed to call SEKO */}
+            {/* Compteur de cartes + badges réels SEKO / Contre */}
+            <div className="mt-1 flex items-center gap-1">
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] font-sekouno-mono text-[11px] font-bold border ${
+                  lowCards
+                    ? 'bg-[#D92B1E] text-[#FAF6EE] border-[#FAF6EE]/30'
+                    : 'bg-[#1C1C1C] text-[#FAF6EE] border-white/15'
+                }`}
+              >
+                <Cards weight="fill" className="w-3 h-3 opacity-85" />
+                <span>{player.cardCount}</span>
+              </span>
+
+              {player.hasCalledUno && (
+                <span className="px-1.5 py-0.5 rounded-[4px] bg-[#F2C918] text-[#141414] font-sekouno-mono text-[9px] font-bold uppercase">
+                  SEKO
+                </span>
+              )}
+            </div>
+
+            {/* Bouton Contre-UNO si 1 carte et oubli d'annonce */}
             {canCatch && onCatchUno && (
               <button
                 type="button"
@@ -141,27 +154,11 @@ export const OpponentRing: React.FC<OpponentRingProps> = ({
                   sounds.catchUno();
                   onCatchUno(player.id);
                 }}
-                className="ml-1 px-2 py-1 rounded-[5px] bg-[#D92D20] hover:bg-[#b82217] text-[#F6F0E2] border border-[#F6F0E2]/40 font-sekouno-mono font-bold text-[10px] uppercase tracking-wider active:scale-95 flex items-center gap-1 cursor-pointer animate-pulse-fast"
+                className="mt-1 px-2 py-0.5 rounded-full bg-[#D92B1E] hover:bg-[#BF2419] text-[#FAF6EE] border border-[#FAF6EE]/60 font-sekouno-mono font-bold text-[10px] uppercase tracking-wider active:scale-95 flex items-center gap-1 cursor-pointer animate-pulse-fast shadow-lg"
                 title={`Prendre ${player.name} en défaut d'annonce (+2 cartes)`}
               >
                 <Lightning weight="fill" className="w-3 h-3" />
                 <span>Contre</span>
-              </button>
-            )}
-
-            {/* Host Arbiter Button */}
-            {isHost && onSelectPlayerForPenalty && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  sounds.buttonClick();
-                  onSelectPlayerForPenalty(player);
-                }}
-                className="ml-0.5 p-1.5 rounded-[5px] bg-[#1D1519] hover:bg-[#331B20] text-[#F98076] border border-[#D92D20]/40 transition-[background-color] cursor-pointer"
-                title={`Infliger une pénalité à ${player.name}`}
-              >
-                <Gavel weight="bold" className="w-3.5 h-3.5" />
               </button>
             )}
           </div>

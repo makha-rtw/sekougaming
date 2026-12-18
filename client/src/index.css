@@ -259,44 +259,91 @@
   outline-offset: 2px;
 }
 
-/* ==================== SEKOUNO : SALON ARCHITECTURAL 4-COULEURS ==================== */
+/* ==================== SEKOUNO : DESIGN ÉDITORIAL CRÈME & OBSIDIENNE ==================== */
 .sekouno-salon-world {
-  --sk-ground: #0D1017;
-  --sk-surface: #141924;
-  --sk-surface-raised: #1B2230;
-  --sk-ivory: #F6F0E2;
-  --sk-ivory-dim: #D9D0BE;
-  --sk-ink: #11131A;
-  --sk-brass: #D4A548;
-  --sk-red: #D92D20;
-  --sk-blue: #155EEF;
-  --sk-green: #099250;
-  --sk-yellow: #DC9B06;
-  background-color: var(--sk-ground);
-  background-image: radial-gradient(64rem 38rem at 50% 0%, rgba(212, 165, 72, 0.08), transparent 70%);
-  color: var(--sk-ivory);
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --sk-cream: #F5F1E8;
+  --sk-cream-deep: #EAE3D5;
+  --sk-card-ivory: #FAF6EE;
+  --sk-obsidian: #121212;
+  --sk-obsidian-surface: #1A1A1A;
+  --sk-obsidian-raised: #242424;
+  --sk-ink: #141414;
+  --sk-muted: #5C574E;
+  --sk-red: #D92B1E;
+  --sk-blue: #0D64D8;
+  --sk-green: #169E42;
+  --sk-yellow: #F2C918;
+  --sk-gold: #EAB308;
+
+  background-color: var(--sk-cream);
+  background-image:
+    radial-gradient(rgba(20, 20, 20, 0.035) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.55), transparent 65%);
+  background-size: 16px 16px, 100% 100%;
+  color: var(--sk-ink);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color-scheme: light;
+}
+
+.sekouno-table-world {
+  --sk-cream: #F5F1E8;
+  --sk-card-ivory: #FAF6EE;
+  --sk-obsidian: #121212;
+  --sk-obsidian-surface: #1A1A1A;
+  --sk-obsidian-raised: #242424;
+  --sk-ink: #141414;
+  --sk-red: #D92B1E;
+  --sk-blue: #0D64D8;
+  --sk-green: #169E42;
+  --sk-yellow: #F2C918;
+
+  background-color: var(--sk-obsidian);
+  background-image:
+    radial-gradient(ellipse 95% 65% at 50% 42%, #1D1D1D 0%, #121212 68%, #0B0B0B 100%);
+  color: var(--sk-cream);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   color-scheme: dark;
 }
 
-.sekouno-salon-world ::selection {
-  background-color: #D4A548;
-  color: #11131A;
+.sekouno-salon-world ::selection,
+.sekouno-table-world ::selection {
+  background-color: #D92B1E;
+  color: #FAF6EE;
 }
 
 .sekouno-salon-world :focus-visible {
-  outline: 2px solid #D4A548;
+  outline: 2px solid #141414;
+  outline-offset: 2px;
+}
+
+.sekouno-table-world :focus-visible {
+  outline: 2px solid #F2C918;
   outline-offset: 2px;
 }
 
 .font-sekouno-display {
-  font-family: 'Archivo', sans-serif;
-  font-variation-settings: "wdth" 118;
+  font-family: 'Bricolage Grotesque', 'Archivo', sans-serif;
 }
 
 .font-sekouno-mono {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.sekouno-card-paper-shadow {
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.28), 0 2px 4px -1px rgba(0, 0, 0, 0.16);
+}
+
+.sekouno-card-dark-shadow {
+  box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.65), 0 2px 6px -1px rgba(0, 0, 0, 0.45);
+}
+
+.sekouno-card-playable-shadow {
+  box-shadow: 0 14px 30px -4px rgba(0, 0, 0, 0.72), 0 0 0 2.5px #FAF6EE, 0 0 18px rgba(242, 201, 24, 0.42);
+}
+
+.sekouno-btn-shadow {
+  box-shadow: 0 4px 0 0 rgba(20, 20, 20, 0.18), 0 10px 22px -6px rgba(20, 20, 20, 0.25);
 }
 
 /* Native <dialog> styling with smooth backdrop & light-dismiss support */

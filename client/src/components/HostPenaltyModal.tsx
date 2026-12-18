@@ -59,18 +59,19 @@ export const HostPenaltyModal: React.FC<HostPenaltyModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative bg-[#141924] text-[#F6F0E2] border-2 border-[#D92D20] rounded-[12px] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+        className="relative bg-[#141414] text-[#FAF6EE] border-2 border-[#D92B1E] rounded-[14px] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
       >
-        <div className="bg-[#1D1316] px-5 py-3.5 flex items-center justify-between border-b border-[#D92D20]/40">
+        {/* Top Cream Header */}
+        <div className="bg-[#F5F1E8] text-[#141414] px-5 py-3.5 flex items-center justify-between border-b-2 border-[#141414]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[6px] bg-[#D92D20] text-[#FAF6EE] flex items-center justify-center">
-              <Gavel weight="bold" className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-[8px] bg-[#D92B1E] text-[#FAF6EE] flex items-center justify-center">
+              <Gavel weight="bold" className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-sekouno-mono text-[10px] font-bold uppercase tracking-widest text-[#F98076] block">
-                Arbitrage Hôte
+              <span className="font-sekouno-mono text-[10px] font-bold uppercase tracking-widest text-[#5C574E] block">
+                Arbitrage hôte
               </span>
-              <h3 className="font-sekouno-display font-black text-base uppercase tracking-wide">
+              <h3 className="font-sekouno-display font-black text-base uppercase tracking-wide leading-tight">
                 Sanction de table
               </h3>
             </div>
@@ -83,20 +84,20 @@ export const HostPenaltyModal: React.FC<HostPenaltyModalProps> = ({
               onClose();
             }}
             aria-label="Fermer"
-            className="p-1.5 rounded-[5px] bg-white/5 hover:bg-white/15 text-[#D9D0BE] cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#EAE3D5] hover:bg-[#141414] hover:text-[#FAF6EE] flex items-center justify-center transition-colors cursor-pointer"
           >
             <X weight="bold" className="w-4 h-4" />
           </button>
         </div>
 
         <div className="p-5 space-y-4">
-          <p className="text-xs text-[#D9D0BE]">
+          <p className="text-sm text-[#FAF6EE]/85">
             Attribuer des cartes de pénalité à{' '}
-            <strong className="text-[#D4A548]">{targetPlayer.name}</strong> :
+            <strong className="text-[#F2C918]">{targetPlayer.name}</strong> :
           </p>
 
-          <div className="p-3 bg-[#0D1017] border border-[#F6F0E2]/12 rounded-[8px] text-[11px] text-[#D9D0BE] flex items-start gap-2">
-            <WarningCircle weight="bold" className="w-4 h-4 text-[#D4A548] shrink-0 mt-0.5" />
+          <div className="p-3 bg-[#1E1E1E] border border-white/10 rounded-[10px] text-[11px] text-[#FAF6EE]/75 flex items-start gap-2">
+            <WarningCircle weight="fill" className="w-4 h-4 text-[#F2C918] shrink-0 mt-0.5" />
             <span>
               Réservé aux fautes de jeu convenues entre participants (oubli d’annonce ou règle maison).
             </span>
@@ -111,10 +112,10 @@ export const HostPenaltyModal: React.FC<HostPenaltyModalProps> = ({
                   sounds.buttonClick();
                   setPenaltyCount(count);
                 }}
-                className={`py-2.5 rounded-[6px] font-sekouno-mono font-bold text-xs border transition-[background-color,border-color,color] cursor-pointer ${
+                className={`py-2.5 rounded-[8px] font-sekouno-mono font-bold text-xs border-2 transition-colors cursor-pointer ${
                   penaltyCount === count
-                    ? 'bg-[#D92D20] text-[#FAF6EE] border-[#FAF6EE]'
-                    : 'bg-[#1B2230] text-[#D9D0BE] border-[#F6F0E2]/15 hover:border-[#F6F0E2]/40'
+                    ? 'bg-[#D92B1E] text-[#FAF6EE] border-[#FAF6EE]'
+                    : 'bg-[#1E1E1E] text-[#FAF6EE]/80 border-white/15 hover:border-white/40'
                 }`}
               >
                 +{count} {count > 1 ? 'cartes' : 'carte'}
@@ -129,14 +130,14 @@ export const HostPenaltyModal: React.FC<HostPenaltyModalProps> = ({
                 sounds.buttonClick();
                 onClose();
               }}
-              className="flex-1 py-2.5 rounded-[6px] bg-[#1B2230] hover:bg-[#252E40] text-[#D9D0BE] text-xs font-bold border border-[#F6F0E2]/15 cursor-pointer"
+              className="flex-1 py-2.5 rounded-[8px] bg-[#1E1E1E] hover:bg-[#2B2B2B] text-[#FAF6EE]/80 text-xs font-bold border border-white/15 cursor-pointer"
             >
               Annuler
             </button>
             <button
               type="button"
               onClick={handleConfirm}
-              className="flex-1 py-2.5 rounded-[6px] bg-[#D92D20] hover:bg-[#b82217] text-[#FAF6EE] font-sekouno-display font-black text-xs uppercase tracking-wider active:scale-95 transition-[transform,background-color] cursor-pointer"
+              className="flex-1 py-2.5 rounded-[8px] bg-[#D92B1E] hover:bg-[#BF2419] text-[#FAF6EE] font-sekouno-display font-black text-xs uppercase tracking-wider active:scale-95 transition-[transform,background-color] cursor-pointer"
             >
               Infliger +{penaltyCount}
             </button>

@@ -18,7 +18,7 @@ import {
   gsap,
   SplitText,
   useGSAP,
-  onIntroComplete,
+  onPageReveal,
   useScrollReveal,
   observeElementReveal,
   applyFrenchNonBreakingSpaces,
@@ -206,17 +206,17 @@ export const HubScreen: React.FC<HubScreenProps> = ({
       gsap.set(logo, { autoAlpha: 0 });
       gsap.set(reveals, { yPercent: 110 });
 
-      return onIntroComplete(() => {
+      return onPageReveal(() => {
         gsap.to(logo, {
           autoAlpha: 1,
-          duration: 1.1,
+          duration: 0.75,
           ease: 'power2.out',
         });
         gsap.to(reveals, {
           yPercent: 0,
-          duration: 1.2,
+          duration: 0.85,
           ease: 'expo.out',
-          stagger: 0.06,
+          stagger: 0.05,
         });
       });
     },
