@@ -346,7 +346,8 @@ export const App: React.FC = () => {
         }
         setActiveGame(game);
       },
-      meta.subtitle
+      meta.subtitle,
+      { isPortalReturn: game === 'hub' }
     );
   };
 
@@ -385,7 +386,8 @@ export const App: React.FC = () => {
         setChessRoomCode(null);
         setActiveGame('hub');
       },
-      meta.subtitle
+      meta.subtitle,
+      { isPortalReturn: true }
     );
   };
 
@@ -409,7 +411,8 @@ export const App: React.FC = () => {
         () => {
           setActiveGame(target);
         },
-        meta.subtitle
+        meta.subtitle,
+        { isPortalReturn: target === 'hub' }
       );
     };
 

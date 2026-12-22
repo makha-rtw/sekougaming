@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLenis } from 'lenis/react';
 import {
   gsap,
+  ScrollTrigger,
   markPageCovered,
   notifyPageChange,
   notifyPageReveal,
@@ -10,18 +11,18 @@ import {
 } from '../../animations/jawooEngine.js';
 
 /**
- * Optimized GPU-composited curtain transition:
- * - Uses strict GPU compositor hints (will-change, translateZ(0), contain) so slides stay 60/120fps.
- * - Executes state swap + scroll reset while fully covered, allowing two animation frames
- *   for React commit & layout BEFORE launching the exit slide.
- * - Defers notifyPageReveal() until the curtain is nearly off-screen (no mid-slide layout thrash!).
+ * Exact replica of jawoo.io's PageTransition component (module 826926):
+ * - Phase 1 (Cover): slides right-to-center (xPercent: 100 -> 0, duration: 0.9s, ease: "expo.inOut")
+ *   while revealing the target destination title inside an overflow-hidden mask (yPercent: 110 -> 0, ease: "expo.out", "-=0.25")
+ * - Swaps view/route at cover completion, scrolls to top, refreshes ScrollTrigger, fires notifyPageChange()
+ * - Phase 2 (Reveal): after a 0.2s pause, slides center-to-left (xPercent: 0 -> -100, duration: 0.9s, ease: "expo.inOut")
+ *   and triggers notifyPageReveal() at 0.35s so the new screen's animations start as the curtain opens.
  */
 export const JawooPageTransition: React.FC = () => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
   const subtitleRef = useRef<HTMLSpanElement>(null);
-  const activeTlRef = useRef<gsap.core.Timeline | null>(null);
-  const rafIdsRef = useRef<number[]>([]);
+  const isTransitioningRef = useRef(false);
   const [label, setLabel] = useState('SekouGaming');
   const [subtitle, setSubtitle] = useState('PORTAIL OFFICIEL');
   const lenis = useLenis();
@@ -31,21 +32,11 @@ export const JawooPageTransition: React.FC = () => {
   useEffect(() => {
     const overlay = overlayRef.current;
     if (overlay) {
-      gsap.set(overlay, { xPercent: 100, autoAlpha: 0, force3D: true });
+      gsap.set(overlay, { xPercent: 100, autoAlpha: 0 });
     }
-    return () => {
-      activeTlRef.current?.kill();
-      rafIdsRef.current.forEach((id) => window.cancelAnimationFrame(id));
-      rafIdsRef.current = [];
-    };
   }, []);
 
   useEffect(() => {
-    const cancelPendingFrames = () => {
-      rafIdsRef.current.forEach((id) => window.cancelAnimationFrame(id));
-      rafIdsRef.current = [];
-    };
-
     const handleTransition = (req: TransitionRequest) => {
       const overlay = overlayRef.current;
       const title = titleRef.current;
@@ -58,54 +49,44 @@ export const JawooPageTransition: React.FC = () => {
         return;
       }
 
-      activeTlRef.current?.kill();
-      cancelPendingFrames();
-      gsap.killTweensOf([overlay, title, sub]);
+      if (isTransitioningRef.current) {
+        gsap.killTweensOf([overlay, title, sub]);
+      }
 
+      isTransitioningRef.current = true;
       markPageCovered();
       setLabel(req.label);
       setSubtitle(req.subtitle || 'SEKOUGAMING // SALON EN DIRECT');
 
-      const enterTl = gsap.timeline({
-        defaults: { force3D: true, overwrite: 'auto' },
-      });
-      activeTlRef.current = enterTl;
-
-      // Phase 1 (Cover): crisp GPU-only slide from right to center
-      enterTl
-        .set(overlay, {
-          xPercent: 100,
-          autoAlpha: 1,
-          pointerEvents: 'auto',
-          force3D: true,
-        })
-        .set(title, { yPercent: 110, force3D: true })
-        .set(sub, { yPercent: 110, force3D: true })
+      const tl = gsap.timeline();
+      tl.set(overlay, { xPercent: 100, autoAlpha: 1, pointerEvents: 'auto' })
+        .set(title, { yPercent: 110 })
+        .set(sub, { yPercent: 110 })
         .to(overlay, {
           xPercent: 0,
-          duration: 0.58,
+          duration: 0.85,
           ease: 'expo.inOut',
         })
         .to(
           title,
           {
             yPercent: 0,
-            duration: 0.48,
+            duration: 0.75,
             ease: 'expo.out',
           },
-          '-=0.22'
+          '-=0.28'
         )
         .to(
           sub,
           {
             yPercent: 0,
-            duration: 0.42,
+            duration: 0.65,
             ease: 'expo.out',
           },
-          '-=0.38'
+          '-=0.6'
         )
         .add(() => {
-          // Swap active game / portal while 100% covered
+          // Execute state/page change while screen is covered
           req.onSwap();
 
           if (lenisRef.current) {
@@ -113,54 +94,71 @@ export const JawooPageTransition: React.FC = () => {
           }
           window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
 
-          // Let React commit & the browser finish style/layout in the covered state
-          // before starting the exit slide (prevents frame drops during slide-out!).
-          const r1 = window.requestAnimationFrame(() => {
-            const r2 = window.requestAnimationFrame(() => {
-              notifyPageChange();
+          if (req.isPortalReturn) {
+            // Returning to the portal: let React commit & browser paint while covered,
+            // slide the curtain out purely on the GPU, then run ScrollTrigger.refresh() after.
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(() => {
+                notifyPageChange();
 
-              let revealFired = false;
-              const fireRevealOnce = () => {
-                if (revealFired) return;
-                revealFired = true;
-                notifyPageReveal();
-              };
+                let revealFired = false;
+                const fireRevealOnce = () => {
+                  if (revealFired) return;
+                  revealFired = true;
+                  notifyPageReveal(true);
+                };
 
-              const exitTl = gsap.timeline({
-                delay: 0.14,
-                defaults: { force3D: true, overwrite: 'auto' },
-                onComplete: () => {
-                  gsap.set(overlay, {
-                    autoAlpha: 0,
-                    pointerEvents: 'none',
-                    xPercent: 100,
-                  });
-                  fireRevealOnce();
-                  activeTlRef.current = null;
-                },
+                gsap
+                  .timeline({
+                    delay: 0.16,
+                    defaults: { force3D: true },
+                    onComplete: () => {
+                      isTransitioningRef.current = false;
+                      gsap.set(overlay, { autoAlpha: 0, pointerEvents: 'none', xPercent: 100 });
+                      fireRevealOnce();
+                      window.requestAnimationFrame(() => {
+                        ScrollTrigger.refresh();
+                      });
+                    },
+                  })
+                  .to(overlay, {
+                    xPercent: -100,
+                    duration: 0.85,
+                    ease: 'expo.inOut',
+                  })
+                  .add(fireRevealOnce, 0.45);
               });
-              activeTlRef.current = exitTl;
-
-              // Phase 2 (Reveal): pure GPU slide center -> left (no mid-flight layout thrash)
-              exitTl.to(overlay, {
-                xPercent: -100,
-                duration: 0.64,
-                ease: 'expo.inOut',
-              });
-
-              // Offscreen sections stay lazy in observeElementReveal, so kicking off
-              // visible hero reveal as the curtain clears avoids both jank and any blank flash.
-              exitTl.add(fireRevealOnce, 0.36);
             });
-            rafIdsRef.current.push(r2);
+            return;
+          }
+
+          window.requestAnimationFrame(() => {
+            ScrollTrigger.refresh();
+            notifyPageChange();
+
+            // Phase 2: Reveal new screen
+            gsap
+              .timeline({
+                delay: 0.2,
+                onComplete: () => {
+                  isTransitioningRef.current = false;
+                },
+              })
+              .to(overlay, {
+                xPercent: -100,
+                duration: 0.9,
+                ease: 'expo.inOut',
+              })
+              .add(() => {
+                notifyPageReveal();
+              }, 0.32)
+              .set(overlay, { autoAlpha: 0, pointerEvents: 'none' });
           });
-          rafIdsRef.current.push(r1);
         });
     };
 
     registerPageTransitionHandler(handleTransition);
     return () => {
-      cancelPendingFrames();
       registerPageTransitionHandler(null);
     };
   }, []);
@@ -171,7 +169,6 @@ export const JawooPageTransition: React.FC = () => {
       aria-hidden="true"
       style={{
         willChange: 'transform',
-        transform: 'translate3d(100%, 0, 0)',
         backfaceVisibility: 'hidden',
         contain: 'layout style paint',
       }}
@@ -180,7 +177,6 @@ export const JawooPageTransition: React.FC = () => {
       <span className="block overflow-hidden mb-3">
         <span
           ref={subtitleRef}
-          style={{ willChange: 'transform' }}
           className="block font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-[#EF4C05]"
         >
           &gt; {subtitle}
@@ -190,7 +186,6 @@ export const JawooPageTransition: React.FC = () => {
       <span className="block overflow-hidden py-3">
         <span
           ref={titleRef}
-          style={{ willChange: 'transform' }}
           className="block text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-white text-center"
         >
           {label}

@@ -94,22 +94,7 @@ export function notifyPageChange(): void {
   });
 }
 
-let refreshTimerId: number | null = null;
-
-function scheduleScrollTriggerRefresh(delayMs = 260): void {
-  if (typeof window === 'undefined') return;
-  if (refreshTimerId !== null) {
-    window.clearTimeout(refreshTimerId);
-  }
-  refreshTimerId = window.setTimeout(() => {
-    refreshTimerId = null;
-    window.requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
-    });
-  }, delayMs);
-}
-
-export function notifyPageReveal(): void {
+export function notifyPageReveal(deferRefresh = false): void {
   pageCovered = false;
   pageRevealListeners.forEach((cb) => {
     try {
@@ -118,7 +103,11 @@ export function notifyPageReveal(): void {
       console.error(err);
     }
   });
-  scheduleScrollTriggerRefresh(260);
+  if (!deferRefresh && typeof window !== 'undefined') {
+    window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+  }
 }
 
 export function onPageChange(cb: () => void): () => void {
@@ -154,6 +143,7 @@ export interface TransitionRequest {
   label: string;
   subtitle?: string;
   onSwap: () => void;
+  isPortalReturn?: boolean;
 }
 
 type TransitionHandler = (req: TransitionRequest) => void;
@@ -166,10 +156,16 @@ export function registerPageTransitionHandler(handler: TransitionHandler | null)
 export function triggerJawooTransition(
   label: string,
   onSwap: () => void,
-  subtitle?: string
+  subtitle?: string,
+  options?: { isPortalReturn?: boolean }
 ): void {
   if (registeredTransitionHandler) {
-    registeredTransitionHandler({ label, subtitle, onSwap });
+    registeredTransitionHandler({
+      label,
+      subtitle,
+      onSwap,
+      isPortalReturn: options?.isPortalReturn,
+    });
   } else {
     onSwap();
     notifyPageChange();
@@ -219,8 +215,6 @@ export function observeElementReveal<T extends HTMLElement = HTMLElement>(
     io?.disconnect();
     st?.kill();
     gsap.set(el, { autoAlpha: 1 });
-    // Build SplitText / GSAP timeline lazily only when this element actually enters view
-    // so off-screen sections do zero layout thrash during return-to-portal transitions.
     anim = buildTimeline(el);
     anim.play(0);
   };
@@ -228,7 +222,6 @@ export function observeElementReveal<T extends HTMLElement = HTMLElement>(
   const cleanupReveal = onPageReveal(() => {
     if (hasPlayed) return;
 
-    // Immediately trigger elements that are already in the viewport without waiting on scroll
     if (typeof window !== 'undefined') {
       const rect = el.getBoundingClientRect();
       if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
