@@ -17,6 +17,7 @@ export default defineConfig({
         'sekouG_logo.jpg',
         'apple-touch-icon.png',
         'favicon.svg',
+        'icons/*.png',
         'loading/*.png',
         'logos/*.jpg',
         'hub/*.jpg',
@@ -51,19 +52,19 @@ export default defineConfig({
         orientation: 'any',
         icons: [
           {
-            src: '/apple-touch-icon.png',
+            src: '/icons/icon-192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: '/apple-touch-icon.png',
+            src: '/icons/icon-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: '/apple-touch-icon.png',
+            src: '/icons/icon-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable'
